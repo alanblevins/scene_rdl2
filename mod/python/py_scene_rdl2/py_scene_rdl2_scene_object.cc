@@ -15,6 +15,7 @@
 #include <scene_rdl2/scene/rdl2/Layer.h>
 #include <scene_rdl2/scene/rdl2/Light.h>
 #include <scene_rdl2/scene/rdl2/LightFilter.h>
+#include <scene_rdl2/scene/rdl2/LightFilterSet.h>
 #include <scene_rdl2/scene/rdl2/LightSet.h>
 #include <scene_rdl2/scene/rdl2/Map.h>
 #include <scene_rdl2/scene/rdl2/Material.h>
@@ -53,6 +54,12 @@ namespace py_scene_rdl2
     PySceneObject_toTraceSet(rdl2::SceneObject& self)
     {
         return self.isA<rdl2::TraceSet>() ? static_cast<rdl2::TraceSet*>(&self) : nullptr;
+    }
+
+    rdl2::LightFilterSet*
+    PySceneObject_toLightFilterSet(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::LightFilterSet>() ? static_cast<rdl2::LightFilterSet*>(&self) : nullptr;
     }
 
     rdl2::Map*
@@ -387,6 +394,12 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.TraceSet, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.TRACESET (4194304). A Layer is a TraceSet.")
+
+            .def("toLightFilterSet",
+                 &PySceneObject_toLightFilterSet,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.LightFilterSet, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.LIGHTFILTERSET (16777216).")
 
             .def("toMap",
                  &PySceneObject_toMap,

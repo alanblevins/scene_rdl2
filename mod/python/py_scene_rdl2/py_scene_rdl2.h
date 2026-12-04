@@ -84,6 +84,7 @@ namespace py_scene_rdl2
     void registerLightPyBinding();
     void registerLightSetPyBinding();
     void registerLightFilterPyBinding();
+    void registerLightFilterSetPyBinding();
 
     void registerRenderOutputPyBinding();
 
