@@ -69,9 +69,9 @@ class TestUserData(Rdl2TestCase):
         self.check(self.context)
 
     # TODO: fix the UserData set*Data bindings (py_scene_rdl2_userdata.cc):
-    # like SceneObject.set(), each opens its own UpdateGuard, so batching them
-    # between beginUpdate() and endUpdate() -- as TestUserData's setUp does --
-    # aborts the interpreter.
+    # each opens its own UpdateGuard, so batching them between beginUpdate()
+    # and endUpdate() -- as TestUserData's setUp does -- aborts the
+    # interpreter. SceneObject.set() uses ImplicitUpdateGuard for this.
     # def test_set_data_inside_explicit_update(self):
     #     # Mirrors TestUserData::testSetup (the remainder).
     #     user_data = self.context.createSceneObject("UserData", "/batched").toUserData()

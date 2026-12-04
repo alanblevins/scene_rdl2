@@ -513,9 +513,9 @@ internal_setPrimitiveAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
     // Extract value from boost::python::object
     T value = static_cast<T>(bp::extract<T>(pyValue));
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     if (isValid) {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -565,9 +565,9 @@ internal_setVecAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
         }
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     if (isValid) {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -639,8 +639,8 @@ internal_setMatrixAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
         bp::throw_error_already_set();
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
-    scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+    // Set the value, opening an update unless one is already active
+    ImplicitUpdateGuard updateGuard(sceneObject);
     sceneObject.set(attrKey, value);
 }
 
@@ -663,7 +663,7 @@ internal_setPrimitiveAttrValueAtTimestep(scene_rdl2::rdl2::SceneObject& sceneObj
 
     const scene_rdl2::rdl2::AttributeKey<T> key = sc.getAttributeKey<T>(attrName);
     T value = static_cast<T>(bp::extract<T>(pyValue));
-    scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+    ImplicitUpdateGuard updateGuard(sceneObject);
     sceneObject.set(key, value, timestep);
 }
 
@@ -723,7 +723,7 @@ internal_setVecAttrValueAtTimestep(scene_rdl2::rdl2::SceneObject& sceneObject,
         bp::throw_error_already_set();
     }
 
-    scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+    ImplicitUpdateGuard updateGuard(sceneObject);
     sceneObject.set(attrKey, value, timestep);
 }
 
@@ -786,7 +786,7 @@ internal_setMatrixAttrValueAtTimestep(scene_rdl2::rdl2::SceneObject& sceneObject
         bp::throw_error_already_set();
     }
 
-    scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+    ImplicitUpdateGuard updateGuard(sceneObject);
     sceneObject.set(attrKey, value, timestep);
 }
 
@@ -808,9 +808,9 @@ internal_setSceneObjectAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
     // Extract value from boost::python::object
     scene_rdl2::rdl2::SceneObject* value = bp::extract<scene_rdl2::rdl2::SceneObject*>(pyValue);
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -846,9 +846,9 @@ internal_setSceneObjectVectorAttrValue(scene_rdl2::rdl2::SceneObject& sceneObjec
                 "Python object passed in must be either a list or a tuple.");
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -881,9 +881,9 @@ internal_setBoolVectorAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
         value = conversions::PyContainerToStdDeque<scene_rdl2::rdl2::Bool>(pyTuple);
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     if (isValid) {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -930,9 +930,9 @@ internal_setPrimitiveVectorAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
                 "Python object passed in must be either a list or a tuple.");
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     if (isValid) {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -985,9 +985,9 @@ internal_setVecVectorAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
                 "Python object passed in must be either a list or a tuple.");
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     if (isValid) {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
@@ -1032,9 +1032,9 @@ internal_setMatrixVectorAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
                 "Python object passed in must be either a list or a tuple.");
     }
 
-    // Set the value (NOTE: needs an UpdateGuard)
+    // Set the value, opening an update unless one is already active
     if (isValid) {
-        scene_rdl2::rdl2::SceneObject::UpdateGuard updateGuard(&sceneObject);
+        ImplicitUpdateGuard updateGuard(sceneObject);
         sceneObject.set(attrKey, value);
     }
 }
