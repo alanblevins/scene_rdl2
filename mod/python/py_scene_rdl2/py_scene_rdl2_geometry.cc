@@ -6,6 +6,7 @@
 
 // scene_rdl2
 #include <scene_rdl2/scene/rdl2/Attribute.h>
+#include <scene_rdl2/scene/rdl2/Camera.h>
 #include <scene_rdl2/scene/rdl2/Proxies.h>
 #include <scene_rdl2/scene/rdl2/Geometry.h>
 #include <scene_rdl2/scene/rdl2/GeometrySet.h>
@@ -91,6 +92,44 @@ namespace py_scene_rdl2
             .def("getVisibilityMask",
                  &PyGeometry::getVisibilityMask,
                  "Returns the mesh visibility Mask.")
+
+            .def("getReverseNormals",
+                 &PyGeometry::getReverseNormals,
+                 "Returns true if the normals of the mesh are reversed (the \"reverse_normals\" attribute).")
+
+            .def("getRayEpsilon",
+                 &PyGeometry::getRayEpsilon,
+                 "Returns the user-set ray epsilon (the \"ray_epsilon\" attribute). 0 means the renderer "
+                 "estimates one.")
+
+            .def("getShadowRayEpsilon",
+                 &PyGeometry::getShadowRayEpsilon,
+                 "Returns the user-set shadow ray epsilon (the \"shadow_ray_epsilon\" attribute).")
+
+            .def("getShadowReceiverLabel",
+                 &PyGeometry::getShadowReceiverLabel,
+                 bp::return_value_policy<bp::copy_const_reference>(),
+                 "Returns the shadow receiver label, matched against shadow caster labels.")
+
+            .def("getShadowExclusionMappings",
+                 &PyGeometry::getShadowExclusionMappings,
+                 bp::return_value_policy<bp::copy_const_reference>(),
+                 "Returns the shadow exclusion mappings string.")
+
+            .def("getDicingCamera",
+                 +[](const rdl2::Geometry& self) -> bp::object {
+                     const rdl2::Camera* camera = self.getDicingCamera();
+                     return camera ? bp::object(boost::cref(*camera)) : bp::object();
+                 },
+                 "Returns the dicing camera, or None if none is set.")
+
+            .def("getUseLocalMotionBlur",
+                 &PyGeometry::getUseLocalMotionBlur,
+                 "Returns whether use_local_motion_blur is enabled.")
+
+            .def("getUseLocalCameraMotionBlur",
+                 &PyGeometry::getUseLocalCameraMotionBlur,
+                 "Returns whether use_local_camera_motion_blur is enabled.")
             ;
 
         // Should go under scene_rdl2.Geometry
