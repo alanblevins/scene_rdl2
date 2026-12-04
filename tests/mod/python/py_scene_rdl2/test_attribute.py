@@ -52,15 +52,21 @@ class TestAttribute(Rdl2TestCase):
                          [flags.NONE, flags.BINDABLE, flags.BLURRABLE,
                           flags.ENUMERABLE, flags.FILENAME])
 
-    # TODO: bind Attribute.getDefaultValue (py_scene_rdl2_attribute.cc). Python
-    # can return the value in the attribute's own type, so no type argument or
-    # wrong-type error (which the C++ test also checks) is needed.
-    # def test_get_default_value(self):
-    #     # Mirrors TestAttribute::testGetDefaultValue.
-    #     for name, expected in EXTENSIVE_OBJECT_DEFAULTS.items():
-    #         with self.subTest(name):
-    #             self.assertValuesAlmostEqual(
-    #                 self.scene_class.getAttribute(name).getDefaultValue(), expected)
+    def test_get_default_value(self):
+        # Mirrors TestAttribute::testGetDefaultValue. Python returns the value
+        # in the attribute's own type, so no type argument or wrong-type error
+        # (which the C++ test also checks) is needed.
+        for name, expected in EXTENSIVE_OBJECT_DEFAULTS.items():
+            with self.subTest(name):
+                self.assertValuesAlmostEqual(
+                    self.scene_class.getAttribute(name).getDefaultValue(), expected)
+
+    def test_get_default_value_matches_get_type(self):
+        obj = self.context.createSceneObject("ExtensiveObject", "obj")
+        for name in EXTENSIVE_OBJECT_DEFAULTS:
+            with self.subTest(name):
+                self.assertIs(type(self.scene_class.getAttribute(name).getDefaultValue()),
+                              type(obj.get(name)))
 
     def test_is_bindable(self):
         # Mirrors TestAttribute::testIsBindable.
@@ -117,20 +123,20 @@ class TestAttribute(Rdl2TestCase):
         self.set_metadata()
         for attribute in (self.constant, self.bindable, self.blurrable):
             with self.subTest(attribute.getName()):
-                self.assertEqual(attribute.getMetaDataKeys(),
+                self.assertEqual(attribute.getMetadataKeys(),
                                  ["comment", "description", "max", "min"])
-                metadata = attribute.getMetdaDataMap()
+                metadata = attribute.getMetadataMap()
                 self.assertEqual(sorted(metadata), ["comment", "description", "max", "min"])
                 self.assertEqual(metadata["description"], attribute.getName() + " attribute")
                 self.assertEqual(metadata["max"], "1.0")
                 self.assertEqual(metadata["min"], "0.0")
 
-    # TODO: fix the Attribute binding (py_scene_rdl2_attribute.cc): the metadata
-    # map accessor is misspelled "getMetdaDataMap". test_iterate_metadata uses
-    # that name, so update it too unless the old name is kept as an alias.
-    # def test_metadata_map_spelling(self):
-    #     self.assertEqual(self.constant.getMetadataMap(),
-    #                      {"comment": "This is a boolean value."})
+    def test_metadata_map_spelling(self):
+        self.assertEqual(self.constant.getMetadataMap(),
+                         {"comment": "This is a boolean value."})
+        # The old spellings remain as aliases.
+        self.assertEqual(self.constant.getMetdaDataMap(), self.constant.getMetadataMap())
+        self.assertEqual(self.constant.getMetaDataKeys(), self.constant.getMetadataKeys())
 
     def test_attribute_type(self):
         # Mirrors TestAttribute::testAttributeType, which maps C++ types to
@@ -163,14 +169,10 @@ class TestAttribute(Rdl2TestCase):
         self.assertEqual(attribute.getObjectType(), scene_rdl2.SceneObjectInterface.GENERIC)
         self.assertEqual(attribute.getObjectTypeStr(), "SceneObject")
 
-    # TODO: bind Attribute.getAliases (py_scene_rdl2_attribute.cc).
-    # ExtensiveObject declares aliases such as "bool vector" for bool_vector.
-    # No C++ test reads aliases directly.
-    # def test_aliases(self):
-    #     self.assertEqual(self.scene_class.getAttribute("bool_vector").getAliases(),
-    #                      ["bool vector"])
-    #     self.assertEqual(self.scene_class.getAttribute("bool").getAliases(), [])
-
+    def test_aliases(self):
+        self.assertEqual(self.scene_class.getAttribute("bool_vector").getAliases(),
+                         ["bool vector"])
+        self.assertEqual(self.scene_class.getAttribute("bool").getAliases(), [])
 
 class TestAttributeEnumValues(Rdl2TestCase):
     """RenderOutput's built-in "result" attribute is an enumerable Int, and
@@ -202,16 +204,13 @@ class TestAttributeEnumValues(Rdl2TestCase):
         with self.assertRaises(RuntimeError):
             self.other.getEnumDescription(0)
 
-    # TODO: fix the Attribute binding (py_scene_rdl2_attribute.cc):
-    # Attribute::isValidEnumValue is bound under the name "getEnumDescription"
-    # (shadowed by the real getEnumDescription overload), so it is unreachable.
-    # def test_is_valid_enum_value(self):
-    #     # Mirrors TestAttribute::testIsValidEnumValue.
-    #     self.assertTrue(self.attr.isValidEnumValue(0))
-    #     self.assertTrue(self.attr.isValidEnumValue(1))
-    #     self.assertFalse(self.attr.isValidEnumValue(99999))
-    #     with self.assertRaises(RuntimeError):
-    #         self.other.isValidEnumValue(0)
+    def test_is_valid_enum_value(self):
+        # Mirrors TestAttribute::testIsValidEnumValue.
+        self.assertTrue(self.attr.isValidEnumValue(0))
+        self.assertTrue(self.attr.isValidEnumValue(1))
+        self.assertFalse(self.attr.isValidEnumValue(99999))
+        with self.assertRaises(RuntimeError):
+            self.other.isValidEnumValue(0)
 
     def test_iterate_enum_values(self):
         # Mirrors TestAttribute::testIterateEnumValues.

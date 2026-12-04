@@ -18,14 +18,14 @@ namespace py_scene_rdl2
     //------------------------------------
 
     bp::list
-    PyAttribute_getMetdaDataKeys(rdl2::Attribute& self)
+    PyAttribute_getMetadataKeys(rdl2::Attribute& self)
     {
         return getMapKeysAsPyList(self.beginMetadata(),
                                   self.endMetadata());
     }
 
     bp::dict
-    PyAttribute_getMetdaDataMap(rdl2::Attribute& self)
+    PyAttribute_getMetadataMap(rdl2::Attribute& self)
     {
         return conversions::StdMapToPyDict(self.beginMetadata(),
                                        self.endMetadata());
@@ -44,6 +44,88 @@ namespace py_scene_rdl2
         return conversions::StdMapToPyDict(
                 self.beginEnumValues(),
                 self.endEnumValues());
+    }
+
+    template <typename T>
+    bp::object
+    PyAttribute_defaultValue(const rdl2::Attribute& self)
+    {
+        return bp::object(self.getDefaultValue<T>());
+    }
+
+    template <typename T>
+    bp::object
+    PyAttribute_defaultVector(const rdl2::Attribute& self)
+    {
+        return bp::object(StdVectorWrapper<T>(self.getDefaultValue<std::vector<T>>()));
+    }
+
+    // Returns the default value in the same Python type SceneObject.get()
+    // returns for the attribute.
+    bp::object
+    PyAttribute_getDefaultValue(const rdl2::Attribute& self)
+    {
+        switch (self.getType()) {
+        case rdl2::TYPE_BOOL:         return PyAttribute_defaultValue<rdl2::Bool>(self);
+        case rdl2::TYPE_INT:          return PyAttribute_defaultValue<rdl2::Int>(self);
+        case rdl2::TYPE_LONG:         return PyAttribute_defaultValue<rdl2::Long>(self);
+        case rdl2::TYPE_FLOAT:        return PyAttribute_defaultValue<rdl2::Float>(self);
+        case rdl2::TYPE_DOUBLE:       return PyAttribute_defaultValue<rdl2::Double>(self);
+        case rdl2::TYPE_STRING:       return PyAttribute_defaultValue<rdl2::String>(self);
+        case rdl2::TYPE_RGB:          return PyAttribute_defaultValue<rdl2::Rgb>(self);
+        case rdl2::TYPE_RGBA:         return PyAttribute_defaultValue<rdl2::Rgba>(self);
+        case rdl2::TYPE_VEC2F:        return PyAttribute_defaultValue<rdl2::Vec2f>(self);
+        case rdl2::TYPE_VEC2D:        return PyAttribute_defaultValue<rdl2::Vec2d>(self);
+        case rdl2::TYPE_VEC3F:        return PyAttribute_defaultValue<rdl2::Vec3f>(self);
+        case rdl2::TYPE_VEC3D:        return PyAttribute_defaultValue<rdl2::Vec3d>(self);
+        case rdl2::TYPE_VEC4F:        return PyAttribute_defaultValue<rdl2::Vec4f>(self);
+        case rdl2::TYPE_VEC4D:        return PyAttribute_defaultValue<rdl2::Vec4d>(self);
+        case rdl2::TYPE_MAT3F:        return PyAttribute_defaultValue<rdl2::Mat3f>(self);
+        case rdl2::TYPE_MAT3D:        return PyAttribute_defaultValue<rdl2::Mat3d>(self);
+        case rdl2::TYPE_MAT4F:        return PyAttribute_defaultValue<rdl2::Mat4f>(self);
+        case rdl2::TYPE_MAT4D:        return PyAttribute_defaultValue<rdl2::Mat4d>(self);
+        case rdl2::TYPE_SCENE_OBJECT: {
+            rdl2::SceneObject* value = self.getDefaultValue<rdl2::SceneObject*>();
+            return value ? bp::object(boost::cref(*value)) : bp::object();
+        }
+        case rdl2::TYPE_BOOL_VECTOR:
+            return bp::object(BoolVectorWrapper(self.getDefaultValue<rdl2::BoolVector>()));
+        case rdl2::TYPE_INT_VECTOR:    return PyAttribute_defaultVector<rdl2::Int>(self);
+        case rdl2::TYPE_LONG_VECTOR:   return PyAttribute_defaultVector<rdl2::Long>(self);
+        case rdl2::TYPE_FLOAT_VECTOR:  return PyAttribute_defaultVector<rdl2::Float>(self);
+        case rdl2::TYPE_DOUBLE_VECTOR: return PyAttribute_defaultVector<rdl2::Double>(self);
+        case rdl2::TYPE_STRING_VECTOR: return PyAttribute_defaultVector<rdl2::String>(self);
+        case rdl2::TYPE_RGB_VECTOR:    return PyAttribute_defaultVector<rdl2::Rgb>(self);
+        case rdl2::TYPE_RGBA_VECTOR:   return PyAttribute_defaultVector<rdl2::Rgba>(self);
+        case rdl2::TYPE_VEC2F_VECTOR:  return PyAttribute_defaultVector<rdl2::Vec2f>(self);
+        case rdl2::TYPE_VEC2D_VECTOR:  return PyAttribute_defaultVector<rdl2::Vec2d>(self);
+        case rdl2::TYPE_VEC3F_VECTOR:  return PyAttribute_defaultVector<rdl2::Vec3f>(self);
+        case rdl2::TYPE_VEC3D_VECTOR:  return PyAttribute_defaultVector<rdl2::Vec3d>(self);
+        case rdl2::TYPE_VEC4F_VECTOR:  return PyAttribute_defaultVector<rdl2::Vec4f>(self);
+        case rdl2::TYPE_VEC4D_VECTOR:  return PyAttribute_defaultVector<rdl2::Vec4d>(self);
+        case rdl2::TYPE_MAT3F_VECTOR:  return PyAttribute_defaultVector<rdl2::Mat3f>(self);
+        case rdl2::TYPE_MAT3D_VECTOR:  return PyAttribute_defaultVector<rdl2::Mat3d>(self);
+        case rdl2::TYPE_MAT4F_VECTOR:  return PyAttribute_defaultVector<rdl2::Mat4f>(self);
+        case rdl2::TYPE_MAT4D_VECTOR:  return PyAttribute_defaultVector<rdl2::Mat4d>(self);
+        case rdl2::TYPE_SCENE_OBJECT_VECTOR:
+            return bp::object(SceneObjectVectorWrapper(
+                    self.getDefaultValue<rdl2::SceneObjectVector>()));
+        case rdl2::TYPE_SCENE_OBJECT_INDEXABLE:
+            return bp::object(SceneObjectIndexableWrapper(
+                    self.getDefaultValue<rdl2::SceneObjectIndexable>()));
+        default:
+            throw std::runtime_error("Attribute '" + self.getName() + "' has an unknown type");
+        }
+    }
+
+    bp::list
+    PyAttribute_getAliases(const rdl2::Attribute& self)
+    {
+        bp::list result;
+        for (const std::string& alias : self.getAliases()) {
+            result.append(alias);
+        }
+        return result;
     }
 
     std::string
@@ -96,6 +178,15 @@ namespace py_scene_rdl2
                  bp::return_value_policy<bp::copy_const_reference>(),
                  "Retrieves the name of the attribute.")
 
+            .def("getAliases",
+                 &PyAttribute_getAliases,
+                 "Retrieves the attribute's aliases, the other names it can be looked up by.")
+
+            .def("getDefaultValue",
+                 &PyAttribute_getDefaultValue,
+                 "Retrieves the default value of the attribute, in the same type\n"
+                 "SceneObject.get() returns for it.")
+
             .def("getType",
                  &rdl2::Attribute::getType,
                  "Retrieves the type of the attribute.")
@@ -145,13 +236,21 @@ namespace py_scene_rdl2
                  &rdl2::Attribute::metadataEmpty,
                  "Returns true if there is no metadata.")
 
-            .def("getMetaDataKeys",
-                 &PyAttribute_getMetdaDataKeys,
+            .def("getMetadataKeys",
+                 &PyAttribute_getMetadataKeys,
                  "(Python only) Returns a list of all metadata keys.")
 
-            .def("getMetdaDataMap",
-                 &PyAttribute_getMetdaDataMap,
+            .def("getMetaDataKeys",
+                 &PyAttribute_getMetadataKeys,
+                 "Deprecated spelling of getMetadataKeys().")
+
+            .def("getMetadataMap",
+                 &PyAttribute_getMetadataMap,
                  "(Python only) Returns a deep copy of the metadata map.")
+
+            .def("getMetdaDataMap",
+                 &PyAttribute_getMetadataMap,
+                 "Deprecated misspelling of getMetadataMap().")
 
             .def("getMetadata",
                  &rdl2::Attribute::getMetadata,
@@ -178,7 +277,7 @@ namespace py_scene_rdl2
             //--------------------------------
             // EnumValue-related methods
 
-            .def("getEnumDescription",
+            .def("isValidEnumValue",
                  &rdl2::Attribute::isValidEnumValue,
                  bp::arg("enumValue"),
                  "Returns true if the given Int value is a valid value for the enumeration."
