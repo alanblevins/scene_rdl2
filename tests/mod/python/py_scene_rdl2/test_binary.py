@@ -53,15 +53,21 @@ class TestBinary(Rdl2TestCase):
         scene_rdl2.BinaryReader(result).fromFile(skipped_path)
         check_builtin_scene(self, result)
 
-    # TODO: bind BinaryWriter.toBytes and BinaryReader.fromBytes
-    # (py_scene_rdl2_misc.cc). The C++ tests stream binary scenes through
-    # memory (toStream/fromStream); Python can only go through files.
-    # def test_bytes_round_trip(self):
-    #     data = scene_rdl2.BinaryWriter(self.context).toBytes()
-    #     result = scene_rdl2.SceneContext()
-    #     scene_rdl2.BinaryReader(result).fromBytes(data)
-    #     check_builtin_scene(self, result)
+    def test_bytes_round_trip(self):
+        # The C++ tests stream binary scenes through memory; Python uses the
+        # unframed manifest/payload form of toBytes/fromBytes.
+        manifest, payload = scene_rdl2.BinaryWriter(self.context).toBytes()
+        self.assertIsInstance(manifest, bytes)
+        self.assertIsInstance(payload, bytes)
+        result = scene_rdl2.SceneContext()
+        scene_rdl2.BinaryReader(result).fromBytes(manifest, payload)
+        check_builtin_scene(self, result)
 
+    def test_from_bytes_rejects_str(self):
+        manifest, payload = scene_rdl2.BinaryWriter(self.context).toBytes()
+        reader = scene_rdl2.BinaryReader(scene_rdl2.SceneContext())
+        with self.assertRaises(TypeError):
+            reader.fromBytes(manifest.decode("latin-1"), payload)
 
 if __name__ == "__main__":
     unittest.main()
