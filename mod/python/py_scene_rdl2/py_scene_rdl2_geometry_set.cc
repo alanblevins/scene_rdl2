@@ -3,6 +3,7 @@
 
 #include "boost_python.h"
 #include "py_scene_rdl2.h"
+#include "py_scene_rdl2_helpers.h"
 
 // scene_rdl2
 #include <scene_rdl2/scene/rdl2/Geometry.h>
@@ -16,18 +17,13 @@ namespace py_scene_rdl2
     // rdl2::GeometrySet
     //------------------------------------
 
-    bp::list
+    // Returns the SceneObjectIndexable wrapper, as SceneObject.get("geometries")
+    // does. Appending the raw SceneObject pointers to a list needed a
+    // to-Python converter for SceneObject* that does not exist.
+    SceneObjectIndexableWrapper
     PyGeometrySet_getGeometries(rdl2::GeometrySet& self)
     {
-        bp::list geomSet;
-
-        const rdl2::SceneObjectIndexable& indexableArrayRef = self.getGeometries();
-
-        for (rdl2::SceneObject* geom : indexableArrayRef) {
-            geomSet.append(geom);
-        }
-
-        return geomSet;
+        return SceneObjectIndexableWrapper{ self.getGeometries() };
     }
 
     void
@@ -98,7 +94,8 @@ namespace py_scene_rdl2
 
             .def("getGeometries",
                  &PyGeometrySet_getGeometries,
-                 "Retrieves the set of unique Geometry in this GeometrySet.")
+                 "Retrieves the set of unique Geometry in this GeometrySet, as a SceneObjectIndexable.\n"
+                 "Call toList() for a Python list.")
 
             .def("add",
                  &PyGeometrySet_add,
