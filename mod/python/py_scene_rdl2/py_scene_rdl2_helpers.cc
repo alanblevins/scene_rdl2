@@ -85,6 +85,9 @@ getSceneObjectTypeName(scene_rdl2::rdl2::SceneObject* sceneObject)
     else if (sceneObject->isA<scene_rdl2::rdl2::Layer>()) {
         oss << " | LAYER";
     }
+    else if (sceneObject->isA<scene_rdl2::rdl2::TraceSet>()) {
+        oss << " | TRACESET";
+    }
     else if (sceneObject->isA<scene_rdl2::rdl2::LightSet>()) {
         oss << " | LIGHTSET";
     }

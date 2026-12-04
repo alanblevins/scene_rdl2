@@ -4,6 +4,9 @@
 """Mirrors tests/lib/scene/rdl2/TestSceneContext. See the bindings README for the
 "Mirrors" and "Omits" comments."""
 
+import os
+import subprocess
+import sys
 import unittest
 
 import scene_rdl2
@@ -260,6 +263,38 @@ class TestSceneContext(Rdl2TestCase):
         geometry_sets = self.context.getGeometrySetsForLayer(layer)
         self.assertEqual(sorted(names(geometry_sets)), ["/both", "/set1"])
         self.assertIsInstance(geometry_sets[0], scene_rdl2.GeometrySet)
+
+
+# Uses objects of DSO classes from one SceneContext, destroys it, then does the
+# same in a new SceneContext. Run in a subprocess, since the failure it guards
+# against is a crash.
+DSO_RELOAD_SCRIPT = """
+import gc
+from rdl2_test_util import make_context
+
+def use_dso_objects():
+    context = make_context()
+    material = context.createSceneObject("FakeMaterial", "material")
+    obj = context.createSceneObject("ExtensiveObject", "obj")
+    obj.set("scene_object", material)
+    assert obj.get("scene_object").getName() == "material"
+    assert material.toMaterial().getName() == "material"
+
+for _ in range(3):
+    use_dso_objects()
+    gc.collect()
+"""
+
+
+class TestSceneContextLifetime(Rdl2TestCase):
+
+    def test_dso_objects_after_a_context_is_destroyed(self):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = os.pathsep.join(
+            [os.path.dirname(os.path.abspath(__file__)), env.get("PYTHONPATH", "")])
+        result = subprocess.run([sys.executable, "-c", DSO_RELOAD_SCRIPT], env=env,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

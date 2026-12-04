@@ -20,12 +20,15 @@ CASTS = {
                      "GENERIC (SceneObject) | SHADER | ROOTSHADER | MATERIAL"),
     "FakeDisplacement": ("toDisplacement", "Displacement",
                          "GENERIC (SceneObject) | SHADER | ROOTSHADER | DISPLACEMENT"),
+    "FakeVolumeShader": ("toVolumeShader", "VolumeShader",
+                         "GENERIC (SceneObject) | SHADER | ROOTSHADER | VOLUMESHADER"),
 }
 
 BUILTIN_CASTS = {
     "GeometrySet": ("toGeometrySet", "GeometrySet"),
     "LightSet": ("toLightSet", "LightSet"),
     "Layer": ("toLayer", "Layer"),
+    "TraceSet": ("toTraceSet", "TraceSet"),
     "UserData": ("toUserData", "UserData"),
     "Metadata": ("toMetadata", "Metadata"),
     "RenderOutput": ("toRenderOutput", "RenderOutput"),
@@ -606,6 +609,17 @@ class TestSceneObject(Rdl2TestCase):
         material = self.context.createSceneObject("FakeMaterial", "material")
         self.assertIsNone(material.toNode())
 
+    def test_volume_shader(self):
+        volume = self.context.createSceneObject("FakeVolumeShader", "volume").toVolumeShader()
+        self.assertIsInstance(volume, scene_rdl2.RootShader)
+        self.assertEqual(volume.getBakeResolutionMode(), volume.get("bake_resolution_mode"))
+        self.assertEqual(volume.getBakeDivisions(), 100)
+        self.assertEqual(volume.getBakeVoxelSize(), 10.0)
+        self.assertEqual(volume.surfaceOpacityThreshold(), 0.5)
+        volume.set("bake_divisions", 50)
+        self.assertEqual(volume.getBakeDivisions(), 50)
+        self.assertFalse(volume.isCutout())
+
     def test_generic_object(self):
         obj = self.context.createSceneObject("ExampleObject", "example")
         self.assertEqual(obj.getType(), scene_rdl2.SceneObjectInterface.GENERIC)
@@ -642,8 +656,17 @@ class TestBuiltinSceneObjects(Rdl2TestCase):
                 obj = self.context.createSceneObject(class_name, class_name.lower())
                 self.assertIsInstance(getattr(obj, cast)(), getattr(scene_rdl2, type_name))
                 for other in ALL_CASTS:
-                    if other != cast:
+                    # A Layer is also a TraceSet.
+                    if other != cast and (class_name, other) != ("Layer", "toTraceSet"):
                         self.assertIsNone(getattr(obj, other)(), other)
+
+    def test_layer_is_a_trace_set(self):
+        layer = self.context.createSceneObject("Layer", "layer")
+        self.assertIsInstance(layer.toLayer(), scene_rdl2.TraceSet)
+        self.assertIsInstance(layer.toTraceSet(), scene_rdl2.TraceSet)
+        self.assertEqual(layer.getTypeName(), "GENERIC (SceneObject) | LAYER")
+        trace_set = self.context.createSceneObject("TraceSet", "traces")
+        self.assertEqual(trace_set.getTypeName(), "GENERIC (SceneObject) | TRACESET")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,10 @@
 #include <scene_rdl2/scene/rdl2/Layer.h>
 #include <scene_rdl2/scene/rdl2/Proxies.h>
 #include <scene_rdl2/scene/rdl2/RenderOutput.h>
+#include <scene_rdl2/scene/rdl2/SceneClass.h>
 #include <scene_rdl2/scene/rdl2/SceneContext.h>
+
+#include <dlfcn.h>
 using namespace scene_rdl2;
 
 namespace py_scene_rdl2
@@ -160,6 +163,32 @@ namespace py_scene_rdl2
         return res;
     }
 
+    // Destroying a SceneContext dlclose()s the DSOs its SceneClasses came from.
+    // Boost.Python caches type information for the DSO classes of objects it
+    // has converted (e.g. a FakeMaterial seen through toMaterial()), and that
+    // cache keeps pointers into the DSO. If the DSO is unloaded and loaded
+    // again by a later SceneContext, using one of its objects from Python
+    // reads the stale pointers and crashes. Keep each DSO loaded for the rest
+    // of the process by taking an extra, never-released RTLD_NODELETE
+    // reference before the context lets go of it.
+    void
+    PySceneContext_delete(rdl2::SceneContext* context)
+    {
+        for (auto it = context->beginSceneClass(); it != context->endSceneClass(); ++it) {
+            const std::string sourcePath = it->second->getSourcePath();
+            if (!sourcePath.empty()) {
+                dlopen(sourcePath.c_str(), RTLD_LAZY | RTLD_NODELETE);
+            }
+        }
+        delete context;
+    }
+
+    std::shared_ptr<rdl2::SceneContext>
+    PySceneContext_create()
+    {
+        return std::shared_ptr<rdl2::SceneContext>(new rdl2::SceneContext(), &PySceneContext_delete);
+    }
+
     void
     registerSceneContextPyBinding()
     {
@@ -195,7 +224,9 @@ namespace py_scene_rdl2
                                                  std::shared_ptr<rdl2::SceneContext>,
                                                  boost::noncopyable>;
 
-        PySceneContextClass_t("SceneContext", rdl2SceneContextDocstring.c_str())
+        PySceneContextClass_t("SceneContext", rdl2SceneContextDocstring.c_str(), bp::no_init)
+            .def("__init__", bp::make_constructor(&PySceneContext_create))
+
             .def("getDsoPath",
                  &rdl2::SceneContext::getDsoPath,
                  "Retrieves the DSO path this SceneContext is using to locate DSO SceneClasses. "

@@ -73,6 +73,7 @@ namespace py_scene_rdl2
 
     void registerNodePyBinding();
 
+    void registerTraceSetPyBinding();
     void registerLayerPyBinding();
 
     void registerCameraPyBinding();
@@ -89,6 +90,7 @@ namespace py_scene_rdl2
     void registerMaterialPyBinding();
     void registerMapPyBinding();
     void registerDisplacementPyBinding();
+    void registerVolumeShaderPyBinding();
     void registerNormalMapPyBinding();
 
     void registerEnvMapPyBinding();

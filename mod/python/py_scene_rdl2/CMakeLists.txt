@@ -50,8 +50,10 @@ target_sources(${component}
         py_scene_rdl2_scene_context.cc
         py_scene_rdl2_scene_object.cc
         py_scene_rdl2_scene_variables.cc
+        py_scene_rdl2_trace_set.cc
         py_scene_rdl2_types.cc
-        py_scene_rdl2_userdata.cc)
+        py_scene_rdl2_userdata.cc
+        py_scene_rdl2_volume_shader.cc)
 
 target_include_directories(${component}
     PRIVATE
