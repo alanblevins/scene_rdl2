@@ -1482,7 +1482,7 @@ namespace py_scene_rdl2
                     "           minY    The minimum Y coordinate. \n"
                     "           maxX    The maximum X coordinate. \n"
                     "           maxY    The maximum Y coordinate."))
-            .def(bp::init<int, int, int, int>(
+            .def(bp::init<const math::Vec2i&, const math::Vec2i&>(
                     ( bp::arg("min"), bp::arg("max") ),
                     "Construct a viewport from min and max vectors. The viewport guarantees that "
                     "the min is actually the min and the max is actually the max."
@@ -1515,6 +1515,65 @@ namespace py_scene_rdl2
                  &math::Viewport::contains,
                  ( bp::arg("x"), bp::arg("y") ),
                  "Returns true if the given coordinate (x, y) is included within the bounds of the viewport.")
+
+            .def("__eq__",
+                 +[](const math::Viewport& self, const math::Viewport& other) { return self == other; })
+            .def("__ne__",
+                 +[](const math::Viewport& self, const math::Viewport& other) { return !(self == other); })
+            ;
+
+        //----------------------------------
+        // scene_rdl2::math::HalfOpenViewport
+        //----------------------------------
+
+        bp::class_<math::HalfOpenViewport, std::shared_ptr<math::HalfOpenViewport>>(
+                   "HalfOpenViewport",
+                   "A rectangular region in pixel space like Viewport, except that the max X/Y\n"
+                   "are exclusive: a HalfOpenViewport with a min X of 0 and a max X of 10 has a\n"
+                   "width of 10 pixels.")
+
+            .def(bp::init<int, int, int, int>(
+                    ( bp::arg("minX"), bp::arg("minY"), bp::arg("maxX"), bp::arg("maxY") ),
+                    "Construct a viewport from individual min/max X/Y coordinates. The viewport guarantees "
+                    "that the min is actually the min and the max is actually the max."))
+            .def(bp::init<const math::Vec2i&, const math::Vec2i&>(
+                    ( bp::arg("min"), bp::arg("max") ),
+                    "Construct a viewport from min and max vectors."))
+
+            .def_readwrite("minX", &math::HalfOpenViewport::mMinX)
+            .def_readwrite("minY", &math::HalfOpenViewport::mMinY)
+            .def_readwrite("maxX", &math::HalfOpenViewport::mMaxX)
+            .def_readwrite("maxY", &math::HalfOpenViewport::mMaxY)
+
+            .def("min",
+                 &math::HalfOpenViewport::min,
+                 "Returns the viewport min as a 2D point.")
+
+            .def("max",
+                 &math::HalfOpenViewport::max,
+                 "Returns the viewport max (exclusive) as a 2D point.")
+
+            .def("width",
+                 &math::HalfOpenViewport::width,
+                 "Returns the width of the viewport, in pixels.")
+
+            .def("height",
+                 &math::HalfOpenViewport::height,
+                 "Returns the height of the viewport, in pixels.")
+
+            .def("contains",
+                 &math::HalfOpenViewport::contains,
+                 ( bp::arg("x"), bp::arg("y") ),
+                 "Returns true if the given coordinate (x, y) is within the viewport; the max X/Y are excluded.")
+
+            .def("__eq__",
+                 +[](const math::HalfOpenViewport& self, const math::HalfOpenViewport& other) {
+                     return self == other;
+                 })
+            .def("__ne__",
+                 +[](const math::HalfOpenViewport& self, const math::HalfOpenViewport& other) {
+                     return !(self == other);
+                 })
             ;
 
         //----------------------------------
