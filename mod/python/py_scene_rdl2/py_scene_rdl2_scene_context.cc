@@ -10,6 +10,7 @@
 #include <scene_rdl2/scene/rdl2/GeometrySet.h>
 #include <scene_rdl2/scene/rdl2/Layer.h>
 #include <scene_rdl2/scene/rdl2/Proxies.h>
+#include <scene_rdl2/scene/rdl2/RenderOutput.h>
 #include <scene_rdl2/scene/rdl2/SceneContext.h>
 using namespace scene_rdl2;
 
@@ -54,10 +55,45 @@ namespace py_scene_rdl2
         return sceneObjNamesAndTypes;
     }
 
+    // The context stores a pointer to the matrix, not a copy. The binding keeps
+    // the Python Mat4d alive for as long as the context (with_custodian_and_ward).
     void
-    PySceneContext_setRender2World(rdl2::SceneContext& self, rdl2::Mat4d& render2World)
+    PySceneContext_setRender2World(rdl2::SceneContext& self, const rdl2::Mat4d* render2World)
     {
-        self.setRender2World(&render2World);
+        self.setRender2World(render2World);
+    }
+
+    // Returns the objects as a list of Python references (owned by the context).
+    template <typename Container>
+    bp::list
+    PySceneContext_toPyList(const Container& objects)
+    {
+        bp::list result;
+        for (const auto* object : objects) {
+            result.append(boost::cref(*object));
+        }
+        return result;
+    }
+
+    bp::list
+    PySceneContext_getAllRenderOutputs(rdl2::SceneContext& self)
+    {
+        return PySceneContext_toPyList(self.getAllRenderOutputs());
+    }
+
+    bp::list
+    PySceneContext_getAllGeometrySets(rdl2::SceneContext& self)
+    {
+        return PySceneContext_toPyList(self.getAllGeometrySets());
+    }
+
+    bp::list
+    PySceneContext_getGeometrySetsForLayer(rdl2::SceneContext& self, const rdl2::Layer* layer)
+    {
+        if (layer == nullptr) {
+            return {};
+        }
+        return PySceneContext_toPyList(self.getGeometrySetsForLayer(layer));
     }
 
     rdl2::Geometry*
@@ -215,7 +251,9 @@ namespace py_scene_rdl2
             .def("setRender2World",
                  &PySceneContext_setRender2World,
                  bp::arg("render2World"),
-                 "Sets the render to world transform.")
+                 bp::with_custodian_and_ward<1, 2>(),
+                 "Sets the render to world transform, or clears it with None. The context\n"
+                 "refers to the given Mat4d rather than copying it, and keeps it alive.")
 
             .def("getRender2World",
                  &rdl2::SceneContext::getRender2World,
@@ -345,6 +383,20 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "(Python Only) Returns the GeometrySet object located at index 'index' in the list "
                  "of GeometrySet objects.")
+
+            .def("getAllGeometrySets",
+                 &PySceneContext_getAllGeometrySets,
+                 "Returns a list of all GeometrySets in the context.")
+
+            .def("getGeometrySetsForLayer",
+                 &PySceneContext_getGeometrySetsForLayer,
+                 bp::arg("layer"),
+                 "Returns a list of the GeometrySets that contain any geometry assigned in\n"
+                 "the given Layer.")
+
+            .def("getAllRenderOutputs",
+                 &PySceneContext_getAllRenderOutputs,
+                 "Returns a list of all RenderOutputs in the context.")
 
             .def("getGeometrySetIndicesForLayer",
                  &PySceneContext_getGeometrySetIndicesForLayer,
