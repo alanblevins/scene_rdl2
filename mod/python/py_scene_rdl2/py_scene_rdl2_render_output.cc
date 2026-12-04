@@ -94,11 +94,37 @@ namespace py_scene_rdl2
             .def("getLpe", &rdl2::RenderOutput::getLpe, "what is the light path expression we should use?")
             .def("setLpe", &rdl2::RenderOutput::setLpe, bp::arg("lep"), "what is the light path expression we should use?")
 
+            .def("getMaterialAovSecondaryRays", &rdl2::RenderOutput::getMaterialAovSecondaryRays, "If the result is 'material aov', should it be computed on secondary (indirect) rays as well as primary rays?")
+            .def("setMaterialAovSecondaryRays", &rdl2::RenderOutput::setMaterialAovSecondaryRays, bp::arg("secondaryRays"), "If the result is 'material aov', should it be computed on secondary (indirect) rays as well as primary rays?")
+
+            .def("getVisibilityAov", &rdl2::RenderOutput::getVisibilityAov, "If the result is 'visibility aov', what is the light path expression we should use?")
+
+            .def("getChannelSuffixMode", &rdl2::RenderOutput::getChannelSuffixMode, "What is the desired suffix naming: .R/G/B, .X/Y/Z, .U/V/W, ...?")
+            .def("setChannelSuffixMode", &rdl2::RenderOutput::setChannelSuffixMode, bp::arg("suffixMode"), "What is the desired suffix naming: .R/G/B, .X/Y/Z, .U/V/W, ...?")
+
+            .def("getDenoiserInput", &rdl2::RenderOutput::getDenoiserInput, "Is this output a denoiser input?")
+            .def("setDenoiserInput", &rdl2::RenderOutput::setDenoiserInput, bp::arg("denoiserInput"), "Is this output a denoiser input?")
+
+            .def("getDenoise", &rdl2::RenderOutput::getDenoise, "Should this output be denoised when written to disk?")
+            .def("setDenoise", &rdl2::RenderOutput::setDenoise, bp::arg("denoise"), "Should this output be denoised when written to disk?")
+
+            .def("getCryptomatteDepth", &rdl2::RenderOutput::getCryptomatteDepth, "The cryptomatte depth.")
+            .def("getCryptomatteNumLayers", &rdl2::RenderOutput::getCryptomatteNumLayers, "The number of cryptomatte layers.")
+
             .def("getFileName", &rdl2::RenderOutput::getFileName, "What file does this AOV go in?")
             .def("setFileName", &rdl2::RenderOutput::setFileName, bp::arg("fileName"), "What file does this AOV go in?")
 
             .def("getFilePart", &rdl2::RenderOutput::getFilePart, "Should this AOV go in an exr sub-image? \"\" means no sub-image")
             .def("setFilePart", &rdl2::RenderOutput::setFilePart, bp::arg("filePart"), "Should this AOV go in an exr sub-image? \"\" means no sub-image")
+
+            .def("getCheckpointMultiVersionFileName", &rdl2::RenderOutput::getCheckpointMultiVersionFileName, "What file does this AOV's checkpoint image go in when checkpoint file overwrite is off?")
+            .def("setCheckpointMultiVersionFileName", &rdl2::RenderOutput::setCheckpointMultiVersionFileName, bp::arg("fileName"), "What file does this AOV's checkpoint image go in when checkpoint file overwrite is off?")
+
+            .def("getCheckpointFileName", &rdl2::RenderOutput::getCheckpointFileName, "What file does this AOV's checkpoint image go in?")
+            .def("setCheckpointFileName", &rdl2::RenderOutput::setCheckpointFileName, bp::arg("fileName"), "What file does this AOV's checkpoint image go in?")
+
+            .def("getResumeFileName", &rdl2::RenderOutput::getResumeFileName, "What file is this AOV's resume image read from?")
+            .def("setResumeFileName", &rdl2::RenderOutput::setResumeFileName, bp::arg("fileName"), "What file is this AOV's resume image read from?")
 
             .def("getCompression", &rdl2::RenderOutput::getCompression, "What image compression scheme should the file/file part use? All RenderOutput objects that target the same file/file part must specify the same compression - compression cannot vary per channel.")
             .def("setCompression", &rdl2::RenderOutput::setCompression, bp::arg("compression"), "What image compression scheme should the file/file part use? All RenderOutput objects that target the same file/file part must specify the same compression - compression cannot vary per channel.")
@@ -185,6 +211,19 @@ namespace py_scene_rdl2
                 .value("MAX", rdl2::RenderOutput::MathFilter::MATH_FILTER_MAX)
                 .value("MIN", rdl2::RenderOutput::MathFilter::MATH_FILTER_MIN)
                 .value("SUM", rdl2::RenderOutput::MathFilter::MATH_FILTER_SUM);
+
+        bp::enum_<rdl2::RenderOutput::SuffixMode>("SuffixMode",
+                        "How the channel names of a multi-channel output are suffixed.")
+                .value("AUTO", rdl2::RenderOutput::SuffixMode::SUFFIX_MODE_AUTO)
+                .value("RGB",  rdl2::RenderOutput::SuffixMode::SUFFIX_MODE_RGB)
+                .value("XYZ",  rdl2::RenderOutput::SuffixMode::SUFFIX_MODE_XYZ)
+                .value("UVW",  rdl2::RenderOutput::SuffixMode::SUFFIX_MODE_UVW);
+
+        bp::enum_<rdl2::RenderOutput::DenoiserInput>("DenoiserInput",
+                        "How this output is used as an input to the denoiser.")
+                .value("NONE",   rdl2::RenderOutput::DenoiserInput::DENOISER_INPUT_NONE)
+                .value("ALBEDO", rdl2::RenderOutput::DenoiserInput::DENOISER_INPUT_ALBEDO)
+                .value("NORMAL", rdl2::RenderOutput::DenoiserInput::DENOISER_INPUT_NORMAL);
     }
 
 } // namespace py_scene_rdl2
