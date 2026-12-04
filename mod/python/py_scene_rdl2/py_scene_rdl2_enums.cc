@@ -19,7 +19,10 @@ namespace py_scene_rdl2
         bp::enum_<rdl2::AttributeType>("AttributeType",
                                        "Runtime values for all the attribute types we support. These are "
                                        "used as a fallback when we can't do compile time type checking.")
+                // UNKNOWN_VEC is the old name of UNKNOWN, kept for compatibility.
+                // UNKNOWN is registered last so it is the name repr() shows.
                 .value("UNKNOWN_VEC",  rdl2::AttributeType::TYPE_UNKNOWN)
+                .value("UNKNOWN",      rdl2::AttributeType::TYPE_UNKNOWN)
                 .value("BOOL",         rdl2::AttributeType::TYPE_BOOL)
                 .value("INT",          rdl2::AttributeType::TYPE_INT)
                 .value("LONG",         rdl2::AttributeType::TYPE_LONG)
@@ -34,6 +37,8 @@ namespace py_scene_rdl2
                 .value("VEC3D",        rdl2::AttributeType::TYPE_VEC3D)
                 .value("VEC4F",        rdl2::AttributeType::TYPE_VEC4F)
                 .value("VEC4D",        rdl2::AttributeType::TYPE_VEC4D)
+                .value("MAT3F",        rdl2::AttributeType::TYPE_MAT3F)
+                .value("MAT3D",        rdl2::AttributeType::TYPE_MAT3D)
                 .value("MAT4F",        rdl2::AttributeType::TYPE_MAT4F)
                 .value("MAT4D",        rdl2::AttributeType::TYPE_MAT4D)
                 .value("SCENE_OBJECT", rdl2::AttributeType::TYPE_SCENE_OBJECT)
@@ -52,6 +57,8 @@ namespace py_scene_rdl2
                 .value("VEC3D_VECTOR",           rdl2::AttributeType::TYPE_VEC3D_VECTOR)
                 .value("VEC4F_VECTOR",           rdl2::AttributeType::TYPE_VEC4F_VECTOR)
                 .value("VEC4D_VECTOR",           rdl2::AttributeType::TYPE_VEC4D_VECTOR)
+                .value("MAT3F_VECTOR",           rdl2::AttributeType::TYPE_MAT3F_VECTOR)
+                .value("MAT3D_VECTOR",           rdl2::AttributeType::TYPE_MAT3D_VECTOR)
                 .value("MAT4F_VECTOR",           rdl2::AttributeType::TYPE_MAT4F_VECTOR)
                 .value("MAT4D_VECTOR",           rdl2::AttributeType::TYPE_MAT4D_VECTOR)
                 .value("SCENE_OBJECT_VECTOR",    rdl2::AttributeType::TYPE_SCENE_OBJECT_VECTOR)
