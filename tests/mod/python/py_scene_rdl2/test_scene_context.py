@@ -7,7 +7,7 @@
 import unittest
 
 import scene_rdl2
-from rdl2_test_util import Rdl2TestCase, make_context
+from rdl2_test_util import Rdl2TestCase, make_context, names
 
 
 BUILTIN_CLASSES = [
@@ -210,21 +210,18 @@ class TestSceneContext(Rdl2TestCase):
 
     def test_render_to_world(self):
         self.assertIsNone(self.context.getRender2World())
-        # Held in a local until the test ends; see the TODO below.
         render2world = scene_rdl2.Mat4d(
             [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [5, 6, 7, 1]])
         self.context.setRender2World(render2world)
         self.assertEqual(self.context.getRender2World().vw.toList(), [5, 6, 7, 1])
 
-    # TODO: fix SceneContext.setRender2World (py_scene_rdl2_scene_context.cc):
-    # the context stores a raw pointer to the Python-owned Mat4d without
-    # keeping it alive (it needs with_custodian_and_ward<1, 2>), so passing a
-    # temporary leaves getRender2World() reading freed memory.
-    # def test_render_to_world_keeps_matrix_alive(self):
-    #     self.context.setRender2World(scene_rdl2.Mat4d(
-    #         [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [5, 6, 7, 1]]))
-    #     garbage = [scene_rdl2.Mat4d([[9] * 4] * 4) for _ in range(1000)]
-    #     self.assertEqual(self.context.getRender2World().vw.toList(), [5, 6, 7, 1])
+    def test_render_to_world_keeps_matrix_alive(self):
+        self.context.setRender2World(scene_rdl2.Mat4d(
+            [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [5, 6, 7, 1]]))
+        garbage = [scene_rdl2.Mat4d([[9] * 4] * 4) for _ in range(1000)]
+        self.assertEqual(self.context.getRender2World().vw.toList(), [5, 6, 7, 1])
+        self.context.setRender2World(None)
+        self.assertIsNone(self.context.getRender2World())
 
     def test_no_primary_camera(self):
         self.assertIsNone(self.context.getPrimaryCamera())
@@ -238,6 +235,31 @@ class TestSceneContext(Rdl2TestCase):
         self.assertEqual(self.context.getGeometrySetListSize(), 1)
         self.assertEqual(self.context.getGeometrySetAt(0).getName(), "geoms")
         self.assertIsNone(self.context.getGeometrySetAt(1))
+        self.assertEqual(names(self.context.getAllGeometrySets()), ["geoms"])
+
+    def test_render_outputs(self):
+        self.assertEqual(self.context.getAllRenderOutputs(), [])
+        self.context.createSceneObject("RenderOutput", "beauty")
+        self.context.createSceneObject("RenderOutput", "depth")
+        outputs = self.context.getAllRenderOutputs()
+        self.assertEqual(sorted(names(outputs)), ["beauty", "depth"])
+        self.assertIsInstance(outputs[0], scene_rdl2.RenderOutput)
+
+    def test_geometry_sets_for_layer(self):
+        scene_rdl2.AsciiReader(self.context).fromString("""
+            teapot1 = FakeTeapot("/teapot1") {}
+            teapot2 = FakeTeapot("/teapot2") {}
+            material = FakeMaterial("/material") {}
+            lights = LightSet("/lights") {}
+            GeometrySet("/set1") { teapot1 }
+            GeometrySet("/set2") { teapot2 }
+            GeometrySet("/both") { teapot1, teapot2 }
+            Layer("/layer") { {teapot1, "", material, lights} }
+            """)
+        layer = self.context.getSceneObject("/layer").toLayer()
+        geometry_sets = self.context.getGeometrySetsForLayer(layer)
+        self.assertEqual(sorted(names(geometry_sets)), ["/both", "/set1"])
+        self.assertIsInstance(geometry_sets[0], scene_rdl2.GeometrySet)
 
 
 if __name__ == "__main__":
