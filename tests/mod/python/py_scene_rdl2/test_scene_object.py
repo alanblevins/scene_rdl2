@@ -30,6 +30,7 @@ BUILTIN_CASTS = {
     "Layer": ("toLayer", "Layer"),
     "TraceSet": ("toTraceSet", "TraceSet"),
     "LightFilterSet": ("toLightFilterSet", "LightFilterSet"),
+    "ShadowSet": ("toShadowSet", "ShadowSet"),
     "UserData": ("toUserData", "UserData"),
     "Metadata": ("toMetadata", "Metadata"),
     "RenderOutput": ("toRenderOutput", "RenderOutput"),
@@ -494,8 +495,9 @@ class TestBuiltinSceneObjects(Rdl2TestCase):
                 obj = self.context.createSceneObject(class_name, class_name.lower())
                 self.assertIsInstance(getattr(obj, cast)(), getattr(scene_rdl2, type_name))
                 for other in ALL_CASTS:
-                    # A Layer is also a TraceSet.
-                    if other != cast and (class_name, other) != ("Layer", "toTraceSet"):
+                    # A Layer is also a TraceSet, and a ShadowSet a LightSet.
+                    if other != cast and (class_name, other) not in (
+                            ("Layer", "toTraceSet"), ("ShadowSet", "toLightSet")):
                         self.assertIsNone(getattr(obj, other)(), other)
 
     def test_layer_is_a_trace_set(self):

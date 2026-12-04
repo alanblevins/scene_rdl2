@@ -202,5 +202,33 @@ class TestLightFilterSet(Rdl2TestCase):
         with self.assertRaises(IndexError):
             layer.lookupLightFilterSet(2)
 
+
+class TestShadowSet(Rdl2TestCase):
+
+    def test_shadow_set(self):
+        context = make_context()
+        shadow_set = context.createSceneObject("ShadowSet", "/seq/shot/shadows").toShadowSet()
+        self.assertEqual(shadow_set.getTypeName(),
+                         "GENERIC (SceneObject) | LIGHTSET | SHADOWSET")
+        self.assertIsNotNone(shadow_set.toLightSet())
+        key = context.createSceneObject("FakeLight", "/seq/shot/key").toLight()
+        shadow_set.beginUpdate()
+        shadow_set.add(key)
+        shadow_set.endUpdate()
+        self.assertEqual(names(shadow_set.getLights().toList()), ["/seq/shot/key"])
+
+        teapot = context.createSceneObject("FakeTeapot", "/seq/shot/teapot").toGeometry()
+        material = context.createSceneObject("FakeMaterial", "/seq/shot/material").toMaterial()
+        lights = context.createSceneObject("LightSet", "/seq/shot/lights").toLightSet()
+        layer = context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        layer.beginUpdate()
+        with_shadows = layer.assign(teapot, "lid", material, lights, shadowSet=shadow_set)
+        without = layer.assign(teapot, "body", material, lights)
+        layer.endUpdate()
+        self.assertEqual(layer.lookupShadowSet(with_shadows).getName(), "/seq/shot/shadows")
+        self.assertIsNone(layer.lookupShadowSet(without))
+        with self.assertRaises(IndexError):
+            layer.lookupShadowSet(-1)
+
 if __name__ == "__main__":
     unittest.main()

@@ -90,6 +90,9 @@ getSceneObjectTypeName(scene_rdl2::rdl2::SceneObject* sceneObject)
     }
     else if (sceneObject->isA<scene_rdl2::rdl2::LightSet>()) {
         oss << " | LIGHTSET";
+        if (sceneObject->isA<scene_rdl2::rdl2::ShadowSet>()) {
+            oss << " | SHADOWSET";
+        }
     }
     else if (sceneObject->isA<scene_rdl2::rdl2::LightFilterSet>()) {
         oss << " | LIGHTFILTERSET";

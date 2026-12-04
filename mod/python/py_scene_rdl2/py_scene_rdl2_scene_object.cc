@@ -25,6 +25,7 @@
 #include <scene_rdl2/scene/rdl2/RenderOutput.h>
 #include <scene_rdl2/scene/rdl2/RootShader.h>
 #include <scene_rdl2/scene/rdl2/Shader.h>
+#include <scene_rdl2/scene/rdl2/ShadowSet.h>
 #include <scene_rdl2/scene/rdl2/TraceSet.h>
 #include <scene_rdl2/scene/rdl2/UserData.h>
 #include <scene_rdl2/scene/rdl2/VolumeShader.h>
@@ -60,6 +61,12 @@ namespace py_scene_rdl2
     PySceneObject_toLightFilterSet(rdl2::SceneObject& self)
     {
         return self.isA<rdl2::LightFilterSet>() ? static_cast<rdl2::LightFilterSet*>(&self) : nullptr;
+    }
+
+    rdl2::ShadowSet*
+    PySceneObject_toShadowSet(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::ShadowSet>() ? static_cast<rdl2::ShadowSet*>(&self) : nullptr;
     }
 
     rdl2::Map*
@@ -400,6 +407,12 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.LightFilterSet, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.LIGHTFILTERSET (16777216).")
+
+            .def("toShadowSet",
+                 &PySceneObject_toShadowSet,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.ShadowSet, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.SHADOWSET (33554432). A ShadowSet is a LightSet.")
 
             .def("toMap",
                  &PySceneObject_toMap,
