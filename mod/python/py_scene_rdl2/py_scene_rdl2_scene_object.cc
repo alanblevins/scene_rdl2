@@ -453,11 +453,6 @@ namespace py_scene_rdl2
                  "Downcast SceneObject to scene_rdl2.GeometrySet, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.GEOMETRYSET (2).")
                  ;
-
-        //
-        bp::class_<scene_rdl2::rdl2::SceneObjectVector>(
-                "SceneObjectVector", "Array of SceneObject references (std::vector<rdl2::SceneObject*>).")
-            .def(bp::vector_indexing_suite<scene_rdl2::rdl2::SceneObjectVector>());
     }
 
 } // namespace py_scene_rdl2

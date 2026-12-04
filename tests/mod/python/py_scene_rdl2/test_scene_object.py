@@ -338,16 +338,15 @@ class TestSceneObject(Rdl2TestCase):
         self.assertIsInstance(self.obj.get("int"), int)
         self.assertIsInstance(self.obj.get("double"), float)
         self.assertIsInstance(self.obj.get("string"), str)
-        self.assertEqual(type(self.obj.get("scene_object_vector")).__name__,
-                         "SceneObjectVector")
+        self.assertIsInstance(self.obj.get("scene_object_vector"), scene_rdl2.SceneObjectVector)
 
-    # TODO: fix the SceneObjectVector bindings: py_scene_rdl2_types.cc (the
-    # wrapper get() returns) and py_scene_rdl2_scene_object.cc (an indexing
-    # suite over rdl2::SceneObjectVector) both register a class named
-    # "SceneObjectVector", so the module attribute is not the type get() returns.
-    # def test_scene_object_vector_type(self):
-    #     self.assertIsInstance(self.obj.get("scene_object_vector"),
-    #                           scene_rdl2.SceneObjectVector)
+    def test_scene_object_vector_type(self):
+        value = self.obj.get("scene_object_vector")
+        self.assertIsInstance(value, scene_rdl2.SceneObjectVector)
+        self.assertIs(type(scene_rdl2.SceneObjectVector([self.obj])), type(value))
+        self.assertEqual(names(scene_rdl2.SceneObjectVector([self.obj]).toList()), ["obj"])
+        light_set = self.context.createSceneObject("LightSet", "lights").toLightSet()
+        self.assertIsInstance(light_set.getLights(), scene_rdl2.SceneObjectVector)
 
     def test_set_and_get_every_type(self):
         for name in SET_VALUES:
