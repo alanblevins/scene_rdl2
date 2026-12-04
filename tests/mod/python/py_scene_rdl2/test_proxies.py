@@ -24,6 +24,8 @@ class TestProxies(Rdl2TestCase):
         "LibLadenNormalMap": ("NormalMapProxy", "toNormalMap"),
         "LibLadenMaterial": ("MaterialProxy", "toMaterial"),
         "LibLadenDwaBaseLayerable": ("DwaBaseLayerableProxy", "toMaterial"),
+        "LibLadenLightFilter": ("LightFilterProxy", "toLightFilter"),
+        "LibLadenDisplayFilter": ("DisplayFilterProxy", "toDisplayFilter"),
     }
 
     def setUp(self):
@@ -64,7 +66,7 @@ class TestProxies(Rdl2TestCase):
 
     def test_proxy_display_filter(self):
         # Mirrors TestProxies::testProxyDisplayFilter.
-        # Omits: casting the proxy to its own type (see the TODO below).
+        # Casting the proxy to its own type is in test_filter_proxy_types.
         self.check_library_ladenness("LibLadenDisplayFilter")
 
     def test_proxy_env_map(self):
@@ -81,7 +83,7 @@ class TestProxies(Rdl2TestCase):
 
     def test_proxy_light_filter(self):
         # Mirrors TestProxies::testProxyLightFilter.
-        # Omits: casting the proxy to its own type (see the TODO below).
+        # Casting the proxy to its own type is in test_filter_proxy_types.
         self.check_library_ladenness("LibLadenLightFilter")
 
     def test_proxy_map(self):
@@ -107,20 +109,17 @@ class TestProxies(Rdl2TestCase):
         camera = self.context.createSceneObject("LibLadenCamera", "camera")
         self.assertIsNone(camera.toGeometry())
 
-    # TODO: bind proxies for LightFilter and DisplayFilter
-    # (py_scene_rdl2_proxies.cc, py_scene_rdl2_helpers.cc), and a DisplayFilter
-    # class with SceneObject.toDisplayFilter(). Both come back as plain
-    # SceneObjects whose getTypeName() reports "UNKNOWN".
-    # def test_filter_proxy_types(self):
-    #     # Mirrors TestProxies::testProxyLightFilter and
-    #     # TestProxies::testProxyDisplayFilter (the remainder).
-    #     light_filter = self.context.createSceneObject("LibLadenLightFilter", "light_filter")
-    #     self.assertIsInstance(light_filter.toLightFilter(), scene_rdl2.LightFilter)
-    #     self.assertNotIn("UNKNOWN", light_filter.getTypeName())
-    #     display_filter = self.context.createSceneObject("LibLadenDisplayFilter", "display_filter")
-    #     self.assertIsInstance(display_filter.toDisplayFilter(), scene_rdl2.DisplayFilter)
-    #     self.assertNotIn("UNKNOWN", display_filter.getTypeName())
-
+    def test_filter_proxy_types(self):
+        # Mirrors TestProxies::testProxyLightFilter and
+        # TestProxies::testProxyDisplayFilter (the remainder).
+        light_filter = self.context.createSceneObject("LibLadenLightFilter", "light_filter")
+        self.assertIsInstance(light_filter.toLightFilter(), scene_rdl2.LightFilter)
+        self.assertEqual(light_filter.getTypeName(), "GENERIC (SceneObject) | LIGHTFILTER")
+        display_filter = self.context.createSceneObject("LibLadenDisplayFilter", "display_filter")
+        self.assertIsInstance(display_filter.toDisplayFilter(), scene_rdl2.DisplayFilter)
+        self.assertEqual(display_filter.getTypeName(), "GENERIC (SceneObject) | DISPLAYFILTER")
+        self.assertIsNone(light_filter.toDisplayFilter())
+        self.assertIsNone(display_filter.toLightFilter())
 
 if __name__ == "__main__":
     unittest.main()

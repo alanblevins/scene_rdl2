@@ -27,6 +27,7 @@ target_sources(${component}
         py_scene_rdl2_camera.cc
         py_scene_rdl2.cc
         py_scene_rdl2_displacement.cc
+        py_scene_rdl2_display_filter.cc
         py_scene_rdl2_enums.cc
         py_scene_rdl2_envmap.cc
         py_scene_rdl2_geometry.cc

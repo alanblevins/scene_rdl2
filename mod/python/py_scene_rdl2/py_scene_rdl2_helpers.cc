@@ -75,12 +75,15 @@ getSceneObjectTypeName(scene_rdl2::rdl2::SceneObject* sceneObject)
         else if (sceneObject->isA<scene_rdl2::rdl2::Joint>()) {
             oss << " | JOINT";
         }
-        else if (sceneObject->isA<scene_rdl2::rdl2::LightFilter>()) {
-            oss << " | LIGHT_FILTER";
-        }
         else {
             oss << " | UNKNOWN";
         }
+    }
+    else if (sceneObject->isA<scene_rdl2::rdl2::LightFilter>()) {
+        oss << " | LIGHTFILTER";
+    }
+    else if (sceneObject->isA<scene_rdl2::rdl2::DisplayFilter>()) {
+        oss << " | DISPLAYFILTER";
     }
     else if (sceneObject->isA<scene_rdl2::rdl2::GeometrySet>()) {
         oss << " | GEOMETRYSET";
