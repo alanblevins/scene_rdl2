@@ -20,6 +20,25 @@ namespace py_scene_rdl2
     // rdl2::BinaryReader
     //------------------------------------
 
+    // Python bytes <-> std::string holding binary data.
+    inline std::string
+    PyBytesToString(const bp::object& data, const char* argName)
+    {
+        if (!PyBytes_Check(data.ptr())) {
+            const std::string message = std::string(argName) + " must be bytes";
+            PyErr_SetString(PyExc_TypeError, message.c_str());
+            bp::throw_error_already_set();
+        }
+        return std::string(PyBytes_AS_STRING(data.ptr()),
+                           static_cast<std::size_t>(PyBytes_GET_SIZE(data.ptr())));
+    }
+
+    inline bp::object
+    StringToPyBytes(const std::string& data)
+    {
+        return bp::object(bp::handle<>(PyBytes_FromStringAndSize(data.data(), data.size())));
+    }
+
     class PyBinaryReader
     {
     private:
@@ -41,6 +60,13 @@ namespace py_scene_rdl2
         fromFile(const std::string& filename)
         {
             mBinaryReader.fromFile(filename);
+        }
+
+        void
+        fromBytes(const bp::object& manifest, const bp::object& payload)
+        {
+            mBinaryReader.fromBytes(PyBytesToString(manifest, "manifest"),
+                                    PyBytesToString(payload, "payload"));
         }
     };
 
@@ -104,7 +130,16 @@ namespace py_scene_rdl2
                  "Opens the file with the given filename and attempts to read its contents as a stream of RDL "
                  "binary."
                  "\n"
-                 "Input:    filename    The path to the RDL binary file on the filesystem.");
+                 "Input:    filename    The path to the RDL binary file on the filesystem.")
+
+            .def("fromBytes",
+                 &PyBinaryReader::fromBytes,
+                 ( bp::arg("manifest"), bp::arg("payload") ),
+                 "Reads RDL binary from the given manifest and payload bytes, as returned by "
+                 "BinaryWriter.toBytes() (unframed).\n"
+                 "\n"
+                 "Inputs:    manifest    bytes containing the manifest data. \n"
+                 "           payload     bytes containing the payload data.");
     }
 
     //------------------------------------
@@ -313,6 +348,15 @@ namespace py_scene_rdl2
             mBinaryWriter.toFile(filename);
         }
 
+        bp::tuple
+        toBytes()
+        {
+            std::string manifest;
+            std::string payload;
+            mBinaryWriter.toBytes(manifest, payload);
+            return bp::make_tuple(StringToPyBytes(manifest), StringToPyBytes(payload));
+        }
+
     };
 
     void
@@ -368,6 +412,11 @@ namespace py_scene_rdl2
                  "You can use the BinaryReader's fromFile() method to read these files. \n"
                  "\n"
                  "Input:    filename    The path to the RDL binary file on the filesystem.")
+
+            .def("toBytes",
+                 &PyBinaryWriter::toBytes,
+                 "Writes RDL binary to memory and returns it as a (manifest, payload) tuple of bytes, "
+                 "without the framing toFile() adds. BinaryReader.fromBytes() reads it back.")
 
             .def("setDeltaEncoding",
                  &PyBinaryWriter::setDeltaEncoding,
