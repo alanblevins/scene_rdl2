@@ -142,7 +142,7 @@ class TestAttribute(Rdl2TestCase):
         # Mirrors TestAttribute::testAttributeType, which maps C++ types to
         # AttributeType values at compile time. This checks the same mapping
         # through getType() and getTypeName() on an attribute of each type.
-        # Omits: the Mat3 types (see the TODO below).
+        # The Mat3 types are checked in test_attribute_type_enum_values.
         for name in EXTENSIVE_OBJECT_DEFAULTS:
             with self.subTest(name):
                 attribute = self.scene_class.getAttribute(name)
@@ -153,16 +153,19 @@ class TestAttribute(Rdl2TestCase):
         geometries = self.context.getSceneClass("Layer").getAttribute("geometries")
         self.assertEqual(geometries.getType(), scene_rdl2.AttributeType.SCENE_OBJECT_INDEXABLE)
 
-    # TODO: fix the AttributeType enum (py_scene_rdl2_enums.cc): it has no Mat3
-    # values, and exposes TYPE_UNKNOWN under the name UNKNOWN_VEC.
-    # def test_attribute_type_enum_values(self):
-    #     # Mirrors TestAttribute::testAttributeType (the remainder).
-    #     types = scene_rdl2.AttributeType
-    #     for name in ("UNKNOWN", "MAT3F", "MAT3D", "MAT3F_VECTOR", "MAT3D_VECTOR"):
-    #         self.assertTrue(hasattr(types, name), name)
-    #     user_data_class = self.context.getSceneClass("UserData")
-    #     self.assertEqual(user_data_class.getAttribute("mat3f_values_0").getType(),
-    #                      types.MAT3F_VECTOR)
+    def test_attribute_type_enum_values(self):
+        # Mirrors TestAttribute::testAttributeType (the remainder).
+        types = scene_rdl2.AttributeType
+        for name in ("UNKNOWN", "MAT3F", "MAT3D", "MAT3F_VECTOR", "MAT3D_VECTOR"):
+            self.assertTrue(hasattr(types, name), name)
+        user_data_class = self.context.getSceneClass("UserData")
+        self.assertEqual(user_data_class.getAttribute("mat3f_values_0").getType(),
+                         types.MAT3F_VECTOR)
+        self.assertEqual(user_data_class.getAttribute("mat3f_values_0").getTypeName(),
+                         "Mat3fVector")
+        # UNKNOWN_VEC is kept as an alias of UNKNOWN.
+        self.assertEqual(types.UNKNOWN_VEC, types.UNKNOWN)
+        self.assertTrue(repr(types.UNKNOWN).endswith("AttributeType.UNKNOWN"))
 
     def test_object_type(self):
         attribute = self.scene_class.getAttribute("scene_object")
