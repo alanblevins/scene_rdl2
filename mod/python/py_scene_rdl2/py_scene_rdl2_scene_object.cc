@@ -24,6 +24,7 @@
 #include <scene_rdl2/scene/rdl2/RenderOutput.h>
 #include <scene_rdl2/scene/rdl2/RootShader.h>
 #include <scene_rdl2/scene/rdl2/Shader.h>
+#include <scene_rdl2/scene/rdl2/TraceSet.h>
 #include <scene_rdl2/scene/rdl2/UserData.h>
 #include <scene_rdl2/scene/rdl2/VolumeShader.h>
 
@@ -46,6 +47,12 @@ namespace py_scene_rdl2
     PySceneObject_toVolumeShader(rdl2::SceneObject& self)
     {
         return self.isA<rdl2::VolumeShader>() ? static_cast<rdl2::VolumeShader*>(&self) : nullptr;
+    }
+
+    rdl2::TraceSet*
+    PySceneObject_toTraceSet(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::TraceSet>() ? static_cast<rdl2::TraceSet*>(&self) : nullptr;
     }
 
     rdl2::Map*
@@ -374,6 +381,12 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.VolumeShader, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.VOLUMESHADER (16384).")
+
+            .def("toTraceSet",
+                 &PySceneObject_toTraceSet,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.TraceSet, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.TRACESET (4194304). A Layer is a TraceSet.")
 
             .def("toMap",
                  &PySceneObject_toMap,

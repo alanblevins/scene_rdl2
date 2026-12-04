@@ -28,6 +28,7 @@ BUILTIN_CASTS = {
     "GeometrySet": ("toGeometrySet", "GeometrySet"),
     "LightSet": ("toLightSet", "LightSet"),
     "Layer": ("toLayer", "Layer"),
+    "TraceSet": ("toTraceSet", "TraceSet"),
     "UserData": ("toUserData", "UserData"),
     "Metadata": ("toMetadata", "Metadata"),
     "RenderOutput": ("toRenderOutput", "RenderOutput"),
@@ -492,8 +493,17 @@ class TestBuiltinSceneObjects(Rdl2TestCase):
                 obj = self.context.createSceneObject(class_name, class_name.lower())
                 self.assertIsInstance(getattr(obj, cast)(), getattr(scene_rdl2, type_name))
                 for other in ALL_CASTS:
-                    if other != cast:
+                    # A Layer is also a TraceSet.
+                    if other != cast and (class_name, other) != ("Layer", "toTraceSet"):
                         self.assertIsNone(getattr(obj, other)(), other)
+
+    def test_layer_is_a_trace_set(self):
+        layer = self.context.createSceneObject("Layer", "layer")
+        self.assertIsInstance(layer.toLayer(), scene_rdl2.TraceSet)
+        self.assertIsInstance(layer.toTraceSet(), scene_rdl2.TraceSet)
+        self.assertEqual(layer.getTypeName(), "GENERIC (SceneObject) | LAYER")
+        trace_set = self.context.createSceneObject("TraceSet", "traces")
+        self.assertEqual(trace_set.getTypeName(), "GENERIC (SceneObject) | TRACESET")
 
 
 if __name__ == "__main__":

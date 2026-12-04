@@ -6,13 +6,14 @@
 
 // scene_rdl2
 #include <scene_rdl2/scene/rdl2/Layer.h>
+#include <scene_rdl2/scene/rdl2/TraceSet.h>
 using namespace scene_rdl2;
 
 namespace py_scene_rdl2
 {
 
     //------------------------------------
-    // rdl2::Camera
+    // rdl2::Layer
     //------------------------------------
 
     void
@@ -20,7 +21,7 @@ namespace py_scene_rdl2
     {
         using PyLayerClass_t = bp::class_<rdl2::Layer,
                                           std::shared_ptr<rdl2::Layer>,
-                                          bp::bases<rdl2::SceneObject>,
+                                          bp::bases<rdl2::TraceSet>,
                                           boost::noncopyable>;
 
         PyLayerClass_t("Layer", bp::no_init)
@@ -61,30 +62,6 @@ namespace py_scene_rdl2
                  "Resets all attributes in the SceneObject to their default values. If no default value "
                  "is supplied for an attribute by the SceneClass, a reasonable default is supplied for "
                  "you (0, empty string, null, etc.)")
-
-            .def("getAssignmentCount",
-                 &rdl2::Layer::getAssignmentCount,
-                 "Returns the number of assignments made in this layer so far.")
-
-            .def("getAssignmentId",
-                 &rdl2::Layer::getAssignmentId,
-                 ( bp::arg("geometry"), bp::arg("partName") ),
-                 "Given a Geometry and part name on that Geometry, this will return the assignment ID "
-                 "for that assignment, which can be used for fast assignment lookups. For efficiency, "
-                 "you should save this value to use for multiple lookups. If no assignment is found, "
-                 "-1 is returned. \n"
-                 "\n"
-                 "Inputs:    geometry    The Geometry on which the part lives. \n"
-                 "           partName    The name of the part with the assignment. \n"
-                 "Returns the assignment ID that can be used for fast lookups.")
-
-            .def("contains",
-                 &rdl2::Layer::contains,
-                 bp::arg("geometry"),
-                 "Given a Geometry, this will return whether or not the layer contains said geometry. \n"
-                 "\n"
-                 "Input:    geometry    The Geometry to check to see if it exists in the layer. \n"
-                 "Returns whether the geometry exists in they layer or not.")
 
             .def("clear",
                  &rdl2::Layer::clear,

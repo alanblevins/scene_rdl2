@@ -23,9 +23,7 @@ class TestTraceSet(Rdl2TestCase):
 
     def test_serialize(self):
         # Mirrors TestTraceSet::testSerialize.
-        # Omits: TraceSet's assign, getAssignmentCount, getAssignmentId, contains,
-        # and lookupGeomAndPart. TraceSet has no Python class, so this builds it
-        # from RDLA and reads the generic attributes (see the TODO below).
+        # The TraceSet API itself is in test_trace_set_api.
         context = make_context()
         scene_rdl2.AsciiReader(context).fromString(TRACE_SET_RDLA)
         path = self.temp_path("traceset.rdlb")
@@ -50,28 +48,50 @@ class TestTraceSet(Rdl2TestCase):
         self.assertEqual(trace_set.get("parts").toList(),
                          ["lid", "spout", "lid", "body", "base"])
 
-    # TODO: bind TraceSet (new py_scene_rdl2_trace_set.cc): a TraceSet class
-    # with toTraceSet(), assign(), getAssignmentCount(), getAssignmentId(),
-    # contains(), and lookupGeomAndPart().
-    # def test_trace_set_api(self):
-    #     # Mirrors TestTraceSet::testSerialize (the remainder).
-    #     context = make_context()
-    #     teapot1 = context.createSceneObject("FakeTeapot", "/seq/shot/teapot1").toGeometry()
-    #     teapot2 = context.createSceneObject("FakeTeapot", "/seq/shot/teapot2").toGeometry()
-    #     trace_set = context.createSceneObject("TraceSet", "/seq/shot/traceset").toTraceSet()
-    #     trace_set.beginUpdate()
-    #     self.assertEqual(trace_set.assign(teapot1, "lid"), 0)
-    #     self.assertEqual(trace_set.assign(teapot1, "spout"), 1)
-    #     self.assertEqual(trace_set.assign(teapot2, "lid"), 2)
-    #     self.assertEqual(trace_set.assign(teapot2, "body"), 3)
-    #     self.assertEqual(trace_set.assign(teapot2, "base"), 4)
-    #     trace_set.endUpdate()
-    #     self.assertEqual(trace_set.getAssignmentCount(), 5)
-    #     self.assertEqual(trace_set.getAssignmentId(teapot2, "base"), 4)
-    #     self.assertTrue(trace_set.contains(teapot1))
-    #     geometry, part = trace_set.lookupGeomAndPart(1)
-    #     self.assertEqual((geometry.getName(), part), ("/seq/shot/teapot1", "spout"))
+    def test_trace_set_api(self):
+        # Mirrors TestTraceSet::testSerialize (the remainder).
+        context = make_context()
+        teapot1 = context.createSceneObject("FakeTeapot", "/seq/shot/teapot1").toGeometry()
+        teapot2 = context.createSceneObject("FakeTeapot", "/seq/shot/teapot2").toGeometry()
+        teapot3 = context.createSceneObject("FakeTeapot", "/seq/shot/teapot3").toGeometry()
+        trace_set = context.createSceneObject("TraceSet", "/seq/shot/traceset").toTraceSet()
+        trace_set.beginUpdate()
+        self.assertEqual(trace_set.assign(teapot1, "lid"), 0)
+        self.assertEqual(trace_set.assign(teapot1, "spout"), 1)
+        self.assertEqual(trace_set.assign(teapot2, "lid"), 2)
+        self.assertEqual(trace_set.assign(teapot2, "body"), 3)
+        self.assertEqual(trace_set.assign(teapot2, "base"), 4)
+        # Assigning the same pair again returns its existing ID.
+        self.assertEqual(trace_set.assign(teapot1, "spout"), 1)
+        trace_set.endUpdate()
+        self.assertEqual(trace_set.getAssignmentCount(), 5)
+        self.assertEqual(trace_set.getAssignmentId(teapot2, "base"), 4)
+        self.assertEqual(trace_set.getAssignmentId(teapot1, "body"), -1)
+        self.assertTrue(trace_set.contains(teapot1))
+        self.assertFalse(trace_set.contains(teapot3))
+        geometry, part = trace_set.lookupGeomAndPart(1)
+        self.assertEqual((geometry.getName(), part), ("/seq/shot/teapot1", "spout"))
+        with self.assertRaises(IndexError):
+            trace_set.lookupGeomAndPart(5)
+        self.assertEqual(sorted(trace_set.getAssignmentIds(teapot2)), [2, 3, 4])
+        self.assertEqual(trace_set.getAssignmentIds(teapot3), [])
 
+    def test_assign_requires_update(self):
+        context = make_context()
+        teapot = context.createSceneObject("FakeTeapot", "teapot").toGeometry()
+        trace_set = context.createSceneObject("TraceSet", "traceset").toTraceSet()
+        with self.assertRaises(RuntimeError):
+            trace_set.assign(teapot, "lid")
+
+    def test_trace_set_assign_rejects_layer(self):
+        context = make_context()
+        teapot = context.createSceneObject("FakeTeapot", "teapot").toGeometry()
+        layer = context.createSceneObject("Layer", "layer").toLayer()
+        layer.beginUpdate()
+        with self.assertRaises(TypeError):
+            scene_rdl2.TraceSet.assign(layer, teapot, "lid")
+        layer.endUpdate()
+        self.assertEqual(layer.getAssignmentCount(), 0)
 
 if __name__ == "__main__":
     unittest.main()

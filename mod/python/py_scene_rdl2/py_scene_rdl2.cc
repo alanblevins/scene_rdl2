@@ -35,6 +35,7 @@ BOOST_PYTHON_MODULE(__scene_rdl2__)
 
     registerNodePyBinding();
 
+    registerTraceSetPyBinding();
     registerLayerPyBinding();
 
     registerCameraPyBinding();
