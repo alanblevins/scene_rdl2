@@ -33,7 +33,8 @@ BUILTIN_CASTS = {
 
 ALL_CASTS = sorted({cast for cast, _ in BUILTIN_CASTS.values()} |
                    {cast for cast, _, _ in CASTS.values()} |
-                   {"toCamera", "toEnvMap", "toMap", "toNormalMap", "toLightFilter"})
+                   {"toCamera", "toEnvMap", "toMap", "toNormalMap", "toLightFilter",
+                    "toDisplayFilter"})
 
 RAMP4 = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15]]
 

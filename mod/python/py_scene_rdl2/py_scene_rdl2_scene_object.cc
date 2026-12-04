@@ -9,6 +9,7 @@
 #include <scene_rdl2/scene/rdl2/SceneObject.h>
 #include <scene_rdl2/scene/rdl2/Camera.h>
 #include <scene_rdl2/scene/rdl2/Displacement.h>
+#include <scene_rdl2/scene/rdl2/DisplayFilter.h>
 #include <scene_rdl2/scene/rdl2/EnvMap.h>
 #include <scene_rdl2/scene/rdl2/Geometry.h>
 #include <scene_rdl2/scene/rdl2/GeometrySet.h>
@@ -40,6 +41,12 @@ namespace py_scene_rdl2
     PySceneObject_toDisplacement(rdl2::SceneObject& self)
     {
         return self.isA<rdl2::Displacement>() ? static_cast<rdl2::Displacement*>(&self) : nullptr;
+    }
+
+    rdl2::DisplayFilter*
+    PySceneObject_toDisplayFilter(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::DisplayFilter>() ? static_cast<rdl2::DisplayFilter*>(&self) : nullptr;
     }
 
     rdl2::Map*
@@ -362,6 +369,12 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.Displacement, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.DISPLACEMENT (1024).")
+
+            .def("toDisplayFilter",
+                 &PySceneObject_toDisplayFilter,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.DisplayFilter, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.DISPLAYFILTER (134217728).")
 
             .def("toMap",
                  &PySceneObject_toMap,

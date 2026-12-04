@@ -66,6 +66,8 @@ namespace py_scene_rdl2
         registerProxyPyBinding<rdl2::EnvMapProxy, rdl2::EnvMap>("EnvMap");
         registerProxyPyBinding<rdl2::GeometryProxy, rdl2::Geometry>("Geometry");
         registerProxyPyBinding<rdl2::LightProxy, rdl2::Light>("Light");
+        registerProxyPyBinding<rdl2::LightFilterProxy, rdl2::LightFilter>("LightFilter");
+        registerProxyPyBinding<rdl2::DisplayFilterProxy, rdl2::DisplayFilter>("DisplayFilter");
         registerProxyPyBinding<rdl2::MapProxy, rdl2::Map>("Map");
         registerProxyPyBinding<rdl2::NormalMapProxy, rdl2::NormalMap>("NormalMap");
         registerProxyPyBinding<rdl2::MaterialProxy, rdl2::Material>("Material");
