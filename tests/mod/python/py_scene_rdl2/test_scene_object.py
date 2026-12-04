@@ -244,7 +244,7 @@ class TestSceneObject(Rdl2TestCase):
         # Mirrors TestSceneObject::testAttributeSetMask.
         # The C++ test reads mAttributeSetMask directly. Delta-encoded output
         # holds exactly the attributes whose bit is set, so this reads the mask
-        # through AsciiWriter (see also the isAttributeSet TODO below).
+        # through AsciiWriter; test_is_attribute_set reads it with isAttributeSet().
         def assert_mask(expected):
             text = self.delta_text()
             for attribute in ('["int"]', '["string"]'):
@@ -274,21 +274,111 @@ class TestSceneObject(Rdl2TestCase):
         self.obj.endUpdate()
         assert_mask(True)
 
-    # TODO: bind SceneObject.isAttributeSet (py_scene_rdl2_scene_object.cc),
-    # the public accessor for the set mask. SceneObject.hasChanged is not a
-    # substitute: it reads a separate update mask, which starts fully set on a
-    # new object and is only reset by resetUpdate().
-    # def test_is_attribute_set(self):
-    #     # Mirrors TestSceneObject::testAttributeSetMask.
-    #     def is_set(name):
-    #         return self.obj.isAttributeSet(self.obj.getSceneClass().getAttribute(name))
-    #     self.assertFalse(is_set("int"))
-    #     self.obj.set("int", 9001)
-    #     self.assertTrue(is_set("int"))
-    #     self.obj.commitChanges()
-    #     self.assertFalse(is_set("int"))
-    #     self.obj.set("int", 9001)
-    #     self.assertFalse(is_set("int"))
+    def test_is_attribute_set(self):
+        # Mirrors TestSceneObject::testAttributeSetMask.
+        def assert_set(expected):
+            for name in ("int", "string"):
+                self.assertEqual(self.obj.isAttributeSet(name), expected)
+
+        assert_set(False)
+        self.obj.beginUpdate()
+        self.obj.resetToDefault("int")
+        self.obj.resetToDefault("string")
+        self.obj.endUpdate()
+        assert_set(False)
+
+        self.obj.set("int", 9001)
+        self.obj.set("string", "hello")
+        assert_set(True)
+        self.obj.commitChanges()
+        assert_set(False)
+
+        self.obj.set("int", 9001)
+        self.obj.set("string", "hello")
+        assert_set(False)
+
+        self.obj.beginUpdate()
+        self.obj.resetToDefault("int")
+        self.obj.resetToDefault("string")
+        self.obj.endUpdate()
+        assert_set(True)
+
+    def test_attribute_queries_take_names_or_attributes(self):
+        attribute = self.obj.getSceneClass().getAttribute("int")
+        self.obj.set("int", 9001)
+        self.assertTrue(self.obj.isAttributeSet(attribute))
+        self.assertTrue(self.obj.isAttributeSet("int"))
+        self.assertFalse(self.obj.isAttributeSet("float"))
+
+        # Another object of the same class shares its Attributes.
+        other = self.context.createSceneObject("ExtensiveObject", "other")
+        self.assertFalse(other.isAttributeSet(attribute))
+
+    def test_attribute_queries_reject_bad_attributes(self):
+        user_data = self.context.createSceneObject("UserData", "data")
+        foreign = user_data.getSceneClass().getAttribute(user_data.getAttributeNames()[0])
+        for query in (self.obj.isAttributeSet, self.obj.isDefault,
+                      self.obj.isDefaultAndUnbound, self.obj.hasChanged,
+                      self.obj.hasBindingChanged):
+            with self.subTest(query.__name__):
+                with self.assertRaises(ValueError):
+                    query("no_such_attribute")
+                with self.assertRaises(ValueError):
+                    query(foreign)
+                with self.assertRaises(TypeError):
+                    query(3)
+
+    def test_is_default(self):
+        self.assertTrue(self.obj.isDefault("int"))
+        self.assertTrue(self.obj.isDefaultAndUnbound("int"))
+        self.obj.set("int", 9001)
+        self.assertFalse(self.obj.isDefault("int"))
+        self.obj.set("int", 42)
+        self.assertTrue(self.obj.isDefault("int"))
+
+        # A blurrable attribute is default only if it is at both timesteps.
+        self.obj.set("int", 5, 1)
+        self.assertFalse(self.obj.isDefault("int"))
+        self.obj.set("int", 42, 1)
+
+        target = self.context.createSceneObject("ExtensiveObject", "target")
+        self.obj.setBinding("string", target)
+        self.assertTrue(self.obj.isDefault("string"))
+        self.assertFalse(self.obj.isDefaultAndUnbound("string"))
+
+    def test_is_dirty(self):
+        self.assertTrue(self.obj.isDirty())
+        self.obj.commitChanges()
+        self.assertFalse(self.obj.isDirty())
+        self.obj.set("int", 42)
+        self.assertFalse(self.obj.isDirty())
+        self.obj.set("int", 9001)
+        self.assertTrue(self.obj.isDirty())
+        self.obj.commitChanges()
+        self.obj.markAttributeChanged("float")
+        self.assertTrue(self.obj.isDirty())
+
+    def test_has_changed(self):
+        # A new object reports every value as changed and no binding as
+        # changed; only the renderer's update pass clears them.
+        self.assertTrue(self.obj.hasChanged("int"))
+        self.assertFalse(self.obj.hasBindingChanged("string"))
+        self.obj.commitChanges()
+        self.assertTrue(self.obj.hasChanged("int"))
+
+        target = self.context.createSceneObject("ExtensiveObject", "target")
+        self.obj.setBinding("string", target)
+        self.assertTrue(self.obj.hasBindingChanged("string"))
+        self.assertFalse(self.obj.hasBindingChanged("float"))
+
+    def test_is_a(self):
+        Interface = scene_rdl2.SceneObjectInterface
+        teapot = self.context.createSceneObject("FakeTeapot", "teapot")
+        for interface in (Interface.GENERIC, Interface.NODE, Interface.GEOMETRY):
+            self.assertTrue(teapot.isA(interface))
+        self.assertFalse(teapot.isA(Interface.LIGHT))
+        self.assertTrue(self.obj.isA(Interface.GENERIC))
+        self.assertFalse(self.obj.isA(Interface.GEOMETRY))
 
     def test_bindings(self):
         # Mirrors TestSceneObject::testBindings.
