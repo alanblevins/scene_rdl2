@@ -148,5 +148,58 @@ class TestSets(Rdl2TestCase):
             self.rig.add(self.key)
 
 
+
+class TestLightFilterSet(Rdl2TestCase):
+    """LightFilterSet. The test light filter DSO loads only as a proxy."""
+
+    def setUp(self):
+        self.context = make_context(proxy_mode=True)
+        self.filter_set = self.context.createSceneObject(
+            "LightFilterSet", "/seq/shot/filters").toLightFilterSet()
+        self.filter1, self.filter2 = (
+            self.context.createSceneObject("LibLadenLightFilter", name).toLightFilter()
+            for name in ("/seq/shot/filter1", "/seq/shot/filter2"))
+
+    def test_add_remove_clear(self):
+        self.assertEqual(self.filter_set.getTypeName(), "GENERIC (SceneObject) | LIGHTFILTERSET")
+        self.assertEqual(self.filter_set.getLightFilters().toList(), [])
+        with self.assertRaises(RuntimeError):
+            self.filter_set.add(self.filter1)
+
+        self.filter_set.beginUpdate()
+        self.filter_set.add(self.filter1)
+        self.filter_set.add(self.filter2)
+        self.filter_set.add(self.filter1)
+        self.filter_set.endUpdate()
+        self.assertEqual(names(self.filter_set.getLightFilters().toList()),
+                         ["/seq/shot/filter1", "/seq/shot/filter2"])
+        self.assertTrue(self.filter_set.contains(self.filter1))
+
+        self.filter_set.beginUpdate()
+        self.filter_set.remove(self.filter1)
+        self.filter_set.endUpdate()
+        self.assertFalse(self.filter_set.contains(self.filter1))
+        self.assertTrue(self.filter_set.contains(self.filter2))
+
+        self.filter_set.beginUpdate()
+        self.filter_set.clear()
+        self.filter_set.endUpdate()
+        self.assertEqual(self.filter_set.getLightFilters().toList(), [])
+
+    def test_layer_assignment(self):
+        teapot = self.context.createSceneObject("FakeTeapot", "/seq/shot/teapot").toGeometry()
+        material = self.context.createSceneObject("FakeMaterial", "/seq/shot/material").toMaterial()
+        lights = self.context.createSceneObject("LightSet", "/seq/shot/lights").toLightSet()
+        layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        layer.beginUpdate()
+        with_filters = layer.assign(teapot, "lid", material, lights,
+                                    lightFilterSet=self.filter_set)
+        without = layer.assign(teapot, "body", material, lights)
+        layer.endUpdate()
+        self.assertEqual(layer.lookupLightFilterSet(with_filters).getName(), "/seq/shot/filters")
+        self.assertIsNone(layer.lookupLightFilterSet(without))
+        with self.assertRaises(IndexError):
+            layer.lookupLightFilterSet(2)
+
 if __name__ == "__main__":
     unittest.main()

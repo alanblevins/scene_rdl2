@@ -48,6 +48,7 @@ BOOST_PYTHON_MODULE(__scene_rdl2__)
     registerLightSetPyBinding();
     registerLightFilterPyBinding();
     registerDisplayFilterPyBinding();
+    registerLightFilterSetPyBinding();
 
     registerRenderOutputPyBinding();
 

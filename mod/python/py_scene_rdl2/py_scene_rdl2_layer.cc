@@ -8,6 +8,7 @@
 #include <scene_rdl2/scene/rdl2/Displacement.h>
 #include <scene_rdl2/scene/rdl2/Geometry.h>
 #include <scene_rdl2/scene/rdl2/Layer.h>
+#include <scene_rdl2/scene/rdl2/LightFilterSet.h>
 #include <scene_rdl2/scene/rdl2/LightSet.h>
 #include <scene_rdl2/scene/rdl2/Material.h>
 #include <scene_rdl2/scene/rdl2/TraceSet.h>
@@ -53,13 +54,15 @@ namespace py_scene_rdl2
                    rdl2::Material* material,
                    rdl2::LightSet* lightSet,
                    rdl2::Displacement* displacement,
-                   rdl2::VolumeShader* volumeShader)
+                   rdl2::VolumeShader* volumeShader,
+                   rdl2::LightFilterSet* lightFilterSet)
     {
         rdl2::LayerAssignment layerAssignment;
         layerAssignment.mMaterial = material;
         layerAssignment.mLightSet = lightSet;
         layerAssignment.mDisplacement = displacement;
         layerAssignment.mVolumeShader = volumeShader;
+        layerAssignment.mLightFilterSet = lightFilterSet;
         return self.assign(&geometry, partName, layerAssignment);
     }
 
@@ -102,6 +105,13 @@ namespace py_scene_rdl2
     {
         PyLayer_checkAssignmentId(self, assignmentId);
         return PyLayer_toPy(self.lookupDisplacement(assignmentId));
+    }
+
+    bp::object
+    PyLayer_lookupLightFilterSet(const rdl2::Layer& self, int32_t assignmentId)
+    {
+        PyLayer_checkAssignmentId(self, assignmentId);
+        return PyLayer_toPy(self.lookupLightFilterSet(assignmentId));
     }
 
     bp::object
@@ -226,9 +236,10 @@ namespace py_scene_rdl2
             .def("assign",
                  &PyLayer_assign,
                  ( bp::arg("geometry"), bp::arg("partName"), bp::arg("material"), bp::arg("lightSet"),
-                   bp::arg("displacement") = bp::object(), bp::arg("volumeShader") = bp::object() ),
-                 "Makes a new assignment in the layer, or reassigns the Material, LightSet, Displacement "
-                 "and VolumeShader of a previous one; the Geometry and part name form the key. Any of the "
+                   bp::arg("displacement") = bp::object(), bp::arg("volumeShader") = bp::object(),
+                   bp::arg("lightFilterSet") = bp::object() ),
+                 "Makes a new assignment in the layer, or reassigns the Material, LightSet, Displacement, "
+                 "VolumeShader and LightFilterSet of a previous one; the Geometry and part name form the key. Any of the "
                  "assigned objects may be None. Note that an assignment with a VolumeShader applies to the "
                  "whole geometry: its part name is dropped. Must be called between beginUpdate() and "
                  "endUpdate(). Returns the assignment ID, which can be used for fast lookups.")
@@ -262,6 +273,12 @@ namespace py_scene_rdl2
                  &PyLayer_lookupDisplacement,
                  bp::arg("assignmentId"),
                  "Returns the Displacement of the given assignment ID, or None. Raises IndexError if "
+                 "the ID is out of range.")
+
+            .def("lookupLightFilterSet",
+                 &PyLayer_lookupLightFilterSet,
+                 bp::arg("assignmentId"),
+                 "Returns the LightFilterSet of the given assignment ID, or None. Raises IndexError if "
                  "the ID is out of range.")
 
             .def("lookupVolumeShader",

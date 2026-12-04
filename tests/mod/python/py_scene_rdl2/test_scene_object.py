@@ -29,6 +29,7 @@ BUILTIN_CASTS = {
     "LightSet": ("toLightSet", "LightSet"),
     "Layer": ("toLayer", "Layer"),
     "TraceSet": ("toTraceSet", "TraceSet"),
+    "LightFilterSet": ("toLightFilterSet", "LightFilterSet"),
     "UserData": ("toUserData", "UserData"),
     "Metadata": ("toMetadata", "Metadata"),
     "RenderOutput": ("toRenderOutput", "RenderOutput"),

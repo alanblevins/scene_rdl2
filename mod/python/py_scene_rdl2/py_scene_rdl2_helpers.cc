@@ -97,6 +97,9 @@ getSceneObjectTypeName(scene_rdl2::rdl2::SceneObject* sceneObject)
     else if (sceneObject->isA<scene_rdl2::rdl2::LightSet>()) {
         oss << " | LIGHTSET";
     }
+    else if (sceneObject->isA<scene_rdl2::rdl2::LightFilterSet>()) {
+        oss << " | LIGHTFILTERSET";
+    }
     else if (sceneObject->isA<scene_rdl2::rdl2::Metadata>()) {
         oss << " | METADATA";
     }

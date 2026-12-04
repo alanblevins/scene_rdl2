@@ -39,6 +39,7 @@ target_sources(${component}
         py_scene_rdl2_layer.cc
         py_scene_rdl2_light.cc
         py_scene_rdl2_light_filter.cc
+        py_scene_rdl2_light_filter_set.cc
         py_scene_rdl2_light_set.cc
         py_scene_rdl2_map.cc
         py_scene_rdl2_material.cc
