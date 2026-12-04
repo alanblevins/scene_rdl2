@@ -12,6 +12,7 @@
 #include <scene_rdl2/scene/rdl2/EnvMap.h>
 #include <scene_rdl2/scene/rdl2/Geometry.h>
 #include <scene_rdl2/scene/rdl2/GeometrySet.h>
+#include <scene_rdl2/scene/rdl2/Joint.h>
 #include <scene_rdl2/scene/rdl2/Layer.h>
 #include <scene_rdl2/scene/rdl2/Light.h>
 #include <scene_rdl2/scene/rdl2/LightFilter.h>
@@ -53,6 +54,12 @@ namespace py_scene_rdl2
     PySceneObject_toTraceSet(rdl2::SceneObject& self)
     {
         return self.isA<rdl2::TraceSet>() ? static_cast<rdl2::TraceSet*>(&self) : nullptr;
+    }
+
+    rdl2::Joint*
+    PySceneObject_toJoint(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::Joint>() ? static_cast<rdl2::Joint*>(&self) : nullptr;
     }
 
     rdl2::Map*
@@ -496,6 +503,12 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.TraceSet, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.TRACESET (4194304). A Layer is a TraceSet.")
+
+            .def("toJoint",
+                 &PySceneObject_toJoint,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.Joint, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.JOINT (8388608).")
 
             .def("toMap",
                  &PySceneObject_toMap,

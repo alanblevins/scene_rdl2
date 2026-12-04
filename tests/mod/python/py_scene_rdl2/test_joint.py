@@ -1,9 +1,9 @@
 # Copyright 2026 DreamWorks Animation LLC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Mirrors tests/lib/scene/rdl2/TestJoint. Joint has no Python class, so this
-uses the generic SceneObject API on its node_xform attribute. See the bindings
-README for the "Mirrors" and "Omits" comments."""
+"""Mirrors tests/lib/scene/rdl2/TestJoint. Joint has no methods of its own, so
+this uses the generic SceneObject API on its node_xform attribute. See the
+bindings README for the "Mirrors" and "Omits" comments."""
 
 import unittest
 
@@ -44,13 +44,13 @@ class TestJoint(Rdl2TestCase):
         # Mirrors TestJoint::testBinary.
         self.round_trip("Joint.rdlb")
 
-    # TODO: bind Joint (new py_scene_rdl2_joint.cc) with SceneObject.toJoint(),
-    # so getTypeName() stops reporting "UNKNOWN" for it.
-    # def test_joint_type(self):
-    #     joint = self.context.getSceneObject("/joint")
-    #     self.assertIsInstance(joint.toJoint(), scene_rdl2.Joint)
-    #     self.assertNotIn("UNKNOWN", joint.getTypeName())
-
+    def test_joint_type(self):
+        joint = self.context.getSceneObject("/joint")
+        self.assertIsInstance(joint.toJoint(), scene_rdl2.Joint)
+        self.assertIsInstance(joint.toJoint(), scene_rdl2.Node)
+        self.assertEqual(joint.getTypeName(), "GENERIC (SceneObject) | NODE | JOINT")
+        user_data = self.context.createSceneObject("UserData", "/data")
+        self.assertIsNone(user_data.toJoint())
 
 if __name__ == "__main__":
     unittest.main()
