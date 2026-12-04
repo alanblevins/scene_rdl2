@@ -120,7 +120,6 @@ class TestSceneObject(Rdl2TestCase):
 
     def test_timestep_gets_and_sets(self):
         # Mirrors TestSceneObject::testTimestepGetsAndSets.
-        # Omits: setting float_vector at a timestep (see the TODO below).
 
         # A non-blurrable attribute holds one value, whichever timestep is set.
         self.assertEqual(self.values("bool"), (True, True))
@@ -148,18 +147,25 @@ class TestSceneObject(Rdl2TestCase):
         self.assertEqual(self.obj.get("float_vector", 0).toList(), [1.0, 2.0])
         self.assertEqual(self.obj.get("float_vector", 1).toList(), [1.0, 2.0])
 
-    # TODO: fix SceneObject.set() with a timestep for vector attributes
-    # (extractAndSetAttributeValueAtTimestep in py_scene_rdl2_helpers.cc): it
-    # raises "Attribute type for 'float_vector' is not supported by the timestep
-    # setter", though C++ allows it and get() accepts a timestep there.
-    # def test_vector_attribute_at_timestep(self):
-    #     # Mirrors TestSceneObject::testTimestepGetsAndSets (the remainder).
-    #     self.obj.set("float_vector", [9.0], 0)
-    #     self.assertEqual(self.obj.get("float_vector", 0).toList(), [9.0])
-    #     self.assertEqual(self.obj.get("float_vector", 1).toList(), [9.0])
-    #     self.obj.set("float_vector", [8.0], 1)
-    #     self.assertEqual(self.obj.get("float_vector", 0).toList(), [8.0])
-    #     self.assertEqual(self.obj.get("float_vector", 1).toList(), [8.0])
+    def test_vector_attribute_at_timestep(self):
+        # Mirrors TestSceneObject::testTimestepGetsAndSets (the remainder).
+        self.obj.set("float_vector", [9.0], 0)
+        self.assertEqual(self.obj.get("float_vector", 0).toList(), [9.0])
+        self.assertEqual(self.obj.get("float_vector", 1).toList(), [9.0])
+        self.obj.set("float_vector", [8.0], 1)
+        self.assertEqual(self.obj.get("float_vector", 0).toList(), [8.0])
+        self.assertEqual(self.obj.get("float_vector", 1).toList(), [8.0])
+
+    def test_non_blurrable_attributes_at_timestep(self):
+        # Like C++, set() ignores the timestep for attributes that hold a
+        # single value.
+        other = self.context.createSceneObject("ExtensiveObject", "other")
+        self.obj.set("scene_object", other, 1)
+        self.assertEqual(self.obj.get("scene_object").getName(), "other")
+        self.obj.set("string", "end", 1)
+        self.assertEqual(self.values("string"), ("end", "end"))
+        self.obj.set("vec3f_vector", [[1, 2, 3]], 1)
+        self.assertValuesEqual(self.obj.get("vec3f_vector", 0), [[1, 2, 3]])
 
     def test_simple_gets_and_sets(self):
         # Mirrors TestSceneObject::testSimpleGetsAndSets.
@@ -419,22 +425,46 @@ class TestSceneObject(Rdl2TestCase):
             self.obj.set("mat4f", [1.0, 2.0, 3.0])
         with self.assertRaises(ValueError):
             self.obj.set("mat4f", RAMP4)
-        with self.assertRaises(TypeError):
-            self.obj.set("mat4f", scene_rdl2.Mat4f(RAMP4))
 
     def test_set_primitive_vector_rejects_container_objects(self):
         with self.assertRaises(RuntimeError):
             self.obj.set("int_vector", self.obj.get("int_vector"))
 
-    # TODO: fix SceneObject.set() for vector and color attributes
-    # (internal_setVecAttrValue in py_scene_rdl2_helpers.cc): a Vec3f/Rgb/...
-    # object is neither a list nor a tuple, so set() silently stores an
-    # uninitialized value instead of converting it or raising TypeError.
-    # def test_set_vector_attribute_from_math_object(self):
-    #     self.obj.set("vec3f", scene_rdl2.Vec3f(4, 5, 6))
-    #     self.assertEqual(self.obj.get("vec3f").toList(), [4.0, 5.0, 6.0])
-    #     self.obj.set("rgb", scene_rdl2.Rgb(0.5, 0.25, 0.125))
-    #     self.assertEqual(self.obj.get("rgb").toList(), [0.5, 0.25, 0.125])
+    def test_set_vector_attribute_from_math_object(self):
+        self.obj.set("vec3f", scene_rdl2.Vec3f(4, 5, 6))
+        self.assertEqual(self.obj.get("vec3f").toList(), [4.0, 5.0, 6.0])
+        self.obj.set("rgb", scene_rdl2.Rgb(0.5, 0.25, 0.125))
+        self.assertEqual(self.obj.get("rgb").toList(), [0.5, 0.25, 0.125])
+        self.obj.set("vec2d", scene_rdl2.Vec2d(1.5, 2.5))
+        self.assertEqual(self.obj.get("vec2d").toList(), [1.5, 2.5])
+        self.obj.set("rgba", scene_rdl2.Rgba(0.5, 0.25, 0.125, 1))
+        self.assertEqual(self.obj.get("rgba").toList(), [0.5, 0.25, 0.125, 1.0])
+
+    def test_set_matrix_attribute_from_math_object(self):
+        self.obj.set("mat4f", scene_rdl2.Mat4f(RAMP4))
+        self.assertEqual(self.obj.get("mat4f").toList(), RAMP4)
+
+    def test_set_math_object_at_timestep(self):
+        self.obj.set("vec3f", scene_rdl2.Vec3f(7, 8, 9), 1)
+        self.assertEqual(self.obj.get("vec3f", 0).toList(), [1.0, 2.0, 3.0])
+        self.assertEqual(self.obj.get("vec3f", 1).toList(), [7.0, 8.0, 9.0])
+        self.obj.set("mat4f", scene_rdl2.Mat4f(RAMP4), 1)
+        self.assertEqual(self.obj.get("mat4f", 1).toList(), RAMP4)
+
+    def test_set_wrong_math_object_raises(self):
+        for name, value in (("vec3f", scene_rdl2.Rgb(1, 2, 3)),
+                            ("rgb", "red"),
+                            ("mat4f", scene_rdl2.Vec3f(1, 2, 3))):
+            with self.subTest(name):
+                before = self.obj.get(name).toList()
+                # The message names the type of the rejected value.
+                message = "not " + type(value).__name__ + "$"
+                with self.assertRaisesRegex(TypeError, message):
+                    self.obj.set(name, value)
+                with self.assertRaisesRegex(TypeError, message):
+                    self.obj.set(name, value, 1)
+                self.assertEqual(self.obj.get(name).toList(), before)
+                self.assertFalse(self.obj.isUpdateActive())
 
     def test_timestep_defaults_and_enum(self):
         # get() without a timestep returns the TIMESTEP_BEGIN value.
