@@ -20,6 +20,8 @@ CASTS = {
                      "GENERIC (SceneObject) | SHADER | ROOTSHADER | MATERIAL"),
     "FakeDisplacement": ("toDisplacement", "Displacement",
                          "GENERIC (SceneObject) | SHADER | ROOTSHADER | DISPLACEMENT"),
+    "FakeVolumeShader": ("toVolumeShader", "VolumeShader",
+                         "GENERIC (SceneObject) | SHADER | ROOTSHADER | VOLUMESHADER"),
 }
 
 BUILTIN_CASTS = {
@@ -442,6 +444,17 @@ class TestSceneObject(Rdl2TestCase):
         self.assertIsInstance(teapot.toNode(), scene_rdl2.Node)
         material = self.context.createSceneObject("FakeMaterial", "material")
         self.assertIsNone(material.toNode())
+
+    def test_volume_shader(self):
+        volume = self.context.createSceneObject("FakeVolumeShader", "volume").toVolumeShader()
+        self.assertIsInstance(volume, scene_rdl2.RootShader)
+        self.assertEqual(volume.getBakeResolutionMode(), volume.get("bake_resolution_mode"))
+        self.assertEqual(volume.getBakeDivisions(), 100)
+        self.assertEqual(volume.getBakeVoxelSize(), 10.0)
+        self.assertEqual(volume.surfaceOpacityThreshold(), 0.5)
+        volume.set("bake_divisions", 50)
+        self.assertEqual(volume.getBakeDivisions(), 50)
+        self.assertFalse(volume.isCutout())
 
     def test_generic_object(self):
         obj = self.context.createSceneObject("ExampleObject", "example")

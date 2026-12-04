@@ -42,6 +42,12 @@ namespace py_scene_rdl2
         return self.isA<rdl2::Displacement>() ? static_cast<rdl2::Displacement*>(&self) : nullptr;
     }
 
+    rdl2::VolumeShader*
+    PySceneObject_toVolumeShader(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::VolumeShader>() ? static_cast<rdl2::VolumeShader*>(&self) : nullptr;
+    }
+
     rdl2::Map*
     PySceneObject_toMap(rdl2::SceneObject& self)
     {
@@ -362,6 +368,12 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.Displacement, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.DISPLACEMENT (1024).")
+
+            .def("toVolumeShader",
+                 &PySceneObject_toVolumeShader,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.VolumeShader, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.VOLUMESHADER (16384).")
 
             .def("toMap",
                  &PySceneObject_toMap,
