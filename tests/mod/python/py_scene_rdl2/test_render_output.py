@@ -34,10 +34,9 @@ class TestRenderOutput(Rdl2TestCase):
         output.setCompression(RO.Compression.DWAA)
         output.setChannelName("baz_channel")
         output.setChannelFormat(RO.ChannelFormat.FLOAT)
+        output.setCheckpointFileName("qux.exr")
+        output.setResumeFileName("quux.exr")
         output.endUpdate()
-        # No accessors are bound for these yet; see the TODO below.
-        output.set("checkpoint_file_name", "qux.exr")
-        output.set("resume_file_name", "quux.exr")
 
     def check(self, context):
         RO = scene_rdl2.RenderOutput
@@ -68,8 +67,8 @@ class TestRenderOutput(Rdl2TestCase):
     def test_setup(self):
         # Mirrors TestRenderOutput::testSetup. Its checks of the default values
         # are in test_defaults.
-        # Omits: SceneContext.getAllRenderOutputs and the checkpoint and resume
-        # file-name accessors (see the TODO below).
+        # Omits: SceneContext.getAllRenderOutputs, which test_scene_context.py
+        # covers; this looks the output up by name.
         self.configure()
         self.check(self.context)
 
@@ -81,23 +80,43 @@ class TestRenderOutput(Rdl2TestCase):
         # Mirrors TestRenderOutput::testBinary.
         self.round_trip("RenderOutput.rdlb")
 
-    # TODO: bind RenderOutput.get/setCheckpointFileName and
-    # get/setResumeFileName (py_scene_rdl2_render_output.cc), and
-    # SceneContext.getAllRenderOutputs (py_scene_rdl2_scene_context.cc), all
-    # used by TestRenderOutput.
-    # def test_checkpoint_accessors_and_render_output_list(self):
-    #     # Mirrors TestRenderOutput::testSetup (the remainder).
-    #     self.configure()
-    #     outputs = self.context.getAllRenderOutputs()
-    #     self.assertEqual([o.getName() for o in outputs], ["/renderOutput"])
-    #     output = outputs[0]
-    #     self.assertEqual(output.getCheckpointFileName(), "qux.exr")
-    #     self.assertEqual(output.getResumeFileName(), "quux.exr")
-    #     output.beginUpdate()
-    #     output.setCheckpointFileName("other.exr")
-    #     output.setResumeFileName("")
-    #     output.endUpdate()
-    #     self.assertEqual(output.getCheckpointFileName(), "other.exr")
+    def test_checkpoint_and_resume_file_names(self):
+        # Mirrors TestRenderOutput::testSetup (the remainder).
+        self.configure()
+        output = self.context.getSceneObject("/renderOutput").toRenderOutput()
+        self.assertEqual(output.getCheckpointFileName(), "qux.exr")
+        self.assertEqual(output.getResumeFileName(), "quux.exr")
+        output.beginUpdate()
+        output.setCheckpointFileName("other.exr")
+        output.setResumeFileName("")
+        output.endUpdate()
+        self.assertEqual(output.getCheckpointFileName(), "other.exr")
+        self.assertEqual(output.getResumeFileName(), "")
+
+    def test_remaining_accessors(self):
+        RO = scene_rdl2.RenderOutput
+        output = self.output
+        self.assertFalse(output.getMaterialAovSecondaryRays())
+        self.assertEqual(output.getVisibilityAov(), output.get("visibility_aov"))
+        self.assertEqual(output.getChannelSuffixMode(), RO.SuffixMode.AUTO)
+        self.assertEqual(output.getDenoiserInput(), RO.DenoiserInput.NONE)
+        self.assertFalse(output.getDenoise())
+        self.assertEqual(output.getCryptomatteDepth(), output.get("cryptomatte_depth"))
+        self.assertGreater(output.getCryptomatteNumLayers(), 0)
+
+        output.beginUpdate()
+        output.setMaterialAovSecondaryRays(True)
+        output.setChannelSuffixMode(RO.SuffixMode.XYZ)
+        output.setDenoiserInput(RO.DenoiserInput.ALBEDO)
+        output.setDenoise(True)
+        output.setCheckpointMultiVersionFileName("multi.exr")
+        output.endUpdate()
+        self.assertTrue(output.getMaterialAovSecondaryRays())
+        self.assertEqual(output.getChannelSuffixMode(), RO.SuffixMode.XYZ)
+        self.assertEqual(output.get("channel_suffix_mode"), int(RO.SuffixMode.XYZ))
+        self.assertEqual(output.getDenoiserInput(), RO.DenoiserInput.ALBEDO)
+        self.assertTrue(output.getDenoise())
+        self.assertEqual(output.getCheckpointMultiVersionFileName(), "multi.exr")
 
     def test_defaults(self):
         RO = scene_rdl2.RenderOutput
