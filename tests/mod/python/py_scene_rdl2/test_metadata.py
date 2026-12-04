@@ -7,7 +7,7 @@ cover its serialization."""
 import unittest
 
 import scene_rdl2
-from rdl2_test_util import Rdl2TestCase
+from rdl2_test_util import Rdl2TestCase, read_scene, write_scene
 
 
 class TestMetadata(Rdl2TestCase):
@@ -31,19 +31,27 @@ class TestMetadata(Rdl2TestCase):
         writer.setDeltaEncoding(True)
         self.assertIn('Metadata("metadata")', writer.toString())
 
-    # TODO: fix Metadata.setAttributes (py_scene_rdl2_metadata.cc, or
-    # rdl2::Metadata::setAttributes): it writes through getMutable(), which
-    # skips change tracking, so the values are missing from delta-encoded
-    # writes and from writeSceneToFile(..., ".rdlb") (which skips defaults).
-    # def test_set_attributes_is_tracked(self):
-    #     context = scene_rdl2.SceneContext()
-    #     metadata = context.createSceneObject("Metadata", "metadata").toMetadata()
-    #     context.commitAllChanges()
-    #     metadata.setAttributes(["frame"], ["int"], ["12"])
-    #     writer = scene_rdl2.AsciiWriter(context)
-    #     writer.setDeltaEncoding(True)
-    #     self.assertIn('Metadata("metadata")', writer.toString())
+    def test_set_attributes_is_tracked(self):
+        context = scene_rdl2.SceneContext()
+        metadata = context.createSceneObject("Metadata", "metadata").toMetadata()
+        context.commitAllChanges()
+        metadata.setAttributes(["frame"], ["int"], ["12"])
+        writer = scene_rdl2.AsciiWriter(context)
+        writer.setDeltaEncoding(True)
+        self.assertIn('Metadata("metadata")', writer.toString())
 
+    def test_set_attributes_survives_binary_round_trip(self):
+        # BinaryWriter skips attributes it considers unset.
+        context = scene_rdl2.SceneContext()
+        metadata = context.createSceneObject("Metadata", "metadata").toMetadata()
+        metadata.setAttributes(["frame", "artist"], ["int", "string"], ["12", "me"])
+        path = self.temp_path("metadata.rdlb")
+        write_scene(context, path)
+        result = scene_rdl2.SceneContext()
+        read_scene(result, path)
+        copy = result.getSceneObject("metadata").toMetadata()
+        self.assertEqual(copy.getAttributeNames().toList(), ["frame", "artist"])
+        self.assertEqual(copy.getAttributeValues().toList(), ["12", "me"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,6 +35,7 @@ public:
      * Sets all the attributes. At this stage we do not check if multiple
      *  attributes have the same name. However, when writing the exr header,
      *  each attribute overwrites any previous attributes with the same name.
+     *  Like set(), it must be called between beginUpdate() and endUpdate().
      *
      * @param   names    The unique identifier name of the attribute.
      * @param   types    The data type of the attribute. Types supported include
