@@ -632,7 +632,7 @@ namespace py_scene_rdl2
             //      (2) std::vector<T>::reserve( len(b) / T::N )
             //      (3) go over elements and fill the vector
             //
-            else {
+            else if (PyCAPI_IsPrimitiveType(contentsamplePtr) == true) {
                 if (containerSize % T_size != 0) {
                     throw std::runtime_error("TEMP DEBUG: In helper function "
                             "conversions::PyMatrixContainerToStdVector<T, PythonContainer>(), "
@@ -653,6 +653,26 @@ namespace py_scene_rdl2
                             ++idx;
                         }
                     }
+                }
+            }
+            // Case (4): the container holds matrix objects
+            //
+            // e.g.:
+            //      T = scene_rdl2.Mat4f
+            //      b = [ scene_rdl2.Mat4f(...), scene_rdl2.Mat4f(...) ]
+            //
+            else {
+                resultVect.reserve(containerSize);
+
+                for (bp::ssize_t idx = 0; idx < containerSize; ++idx) {
+                    bp::extract<T> element(pycontainer[idx]);
+                    if (!element.check()) {
+                        PyErr_SetString(PyExc_TypeError,
+                                "Expected a list of matrix objects, a list of lists or "
+                                "tuples of numbers, or a flat list of numbers.");
+                        bp::throw_error_already_set();
+                    }
+                    resultVect.emplace_back(element());
                 }
             }
 

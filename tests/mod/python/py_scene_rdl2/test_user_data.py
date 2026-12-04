@@ -38,7 +38,6 @@ class TestUserData(Rdl2TestCase):
                 values = [self.TYPES[kind](*v) for v in values]
             getattr(self.user_data, "set%sData" % kind)(key, values)
         self.assertFalse(self.user_data.hasMat4fData())
-        # setMat4fData takes flat lists; see the TODO below for Mat4f objects.
         self.user_data.setMat4fData("test_mat4f_var", self.MAT4F_VALUES)
 
     def check(self, context):
@@ -64,23 +63,20 @@ class TestUserData(Rdl2TestCase):
 
     def test_setup(self):
         # Mirrors TestUserData::testSetup.
-        # Omits: calling set*Data inside an update (see the TODO below).
         self.populate()
         self.check(self.context)
 
-    # TODO: fix the UserData set*Data bindings (py_scene_rdl2_userdata.cc):
-    # each opens its own UpdateGuard, so batching them between beginUpdate()
-    # and endUpdate() -- as TestUserData's setUp does -- aborts the
-    # interpreter. SceneObject.set() uses ImplicitUpdateGuard for this.
-    # def test_set_data_inside_explicit_update(self):
-    #     # Mirrors TestUserData::testSetup (the remainder).
-    #     user_data = self.context.createSceneObject("UserData", "/batched").toUserData()
-    #     user_data.beginUpdate()
-    #     user_data.setIntData("ints", [1, 2])
-    #     user_data.setFloatData("floats", [0.5])
-    #     user_data.endUpdate()
-    #     self.assertEqual(user_data.getIntValues().toList(), [1, 2])
-    #     self.assertEqual(user_data.getFloatValues().toList(), [0.5])
+    def test_set_data_inside_explicit_update(self):
+        # Mirrors TestUserData::testSetup (the remainder).
+        user_data = self.context.createSceneObject("UserData", "/batched").toUserData()
+        user_data.beginUpdate()
+        user_data.setIntData("ints", [1, 2])
+        user_data.setFloatData("floats", [0.5])
+        self.assertTrue(user_data.isUpdateActive())
+        user_data.endUpdate()
+        self.assertFalse(user_data.isUpdateActive())
+        self.assertEqual(user_data.getIntValues().toList(), [1, 2])
+        self.assertEqual(user_data.getFloatValues().toList(), [0.5])
 
     def test_ascii(self):
         # Mirrors TestUserData::testAscii.
@@ -94,15 +90,17 @@ class TestUserData(Rdl2TestCase):
         self.user_data.setColorData("color", [[1, 0.5, 0]])
         self.assertValuesAlmostEqual(self.user_data.getColorValues(), [[1, 0.5, 0]])
 
-    # TODO: fix UserData.setMat4fData (py_scene_rdl2_userdata.cc): unlike the
-    # other set*Data methods it rejects a list of Mat4f objects ("list/tuple
-    # size is not divisible by T::N").
-    # def test_mat4f_data(self):
-    #     identity = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
-    #     self.user_data.setMat4fData("xform", [scene_rdl2.Mat4f(identity)])
-    #     self.assertTrue(self.user_data.hasMat4fData())
-    #     self.assertEqual(self.user_data.getMat4fKey(), "xform")
-    #     self.assertValuesAlmostEqual(self.user_data.getMat4fValues(), [identity])
+    def test_mat4f_data(self):
+        identity = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+        self.user_data.setMat4fData("xform", [scene_rdl2.Mat4f(identity)])
+        self.assertTrue(self.user_data.hasMat4fData())
+        self.assertEqual(self.user_data.getMat4fKey(), "xform")
+        self.assertValuesAlmostEqual(self.user_data.getMat4fValues(), [identity])
+
+    def test_mat4f_data_rejects_other_objects(self):
+        with self.assertRaises(TypeError):
+            self.user_data.setMat4fData("xform", [scene_rdl2.Vec3f(1, 2, 3)])
+        self.assertFalse(self.user_data.hasMat4fData())
 
 
 if __name__ == "__main__":
