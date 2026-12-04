@@ -298,21 +298,58 @@ class TestSceneObject(Rdl2TestCase):
         self.obj.setBinding("string", None)
         self.assertIsNone(self.obj.getBinding("string"))
 
-    # TODO: fix SceneObject.set() and setBinding() (py_scene_rdl2_helpers.cc,
-    # py_scene_rdl2_scene_object.cc): each opens its own UpdateGuard, so calling
-    # them between beginUpdate() and endUpdate() -- as the setBinding docstring
-    # suggests for batching -- fails the "!mUpdateActive" assertion and aborts
-    # the interpreter. Meanwhile resetToDefault() and the RenderOutput setters
-    # require an explicit update, so callers must know which kind each is. The
-    # C++ tests make all of these calls inside an update.
-    # def test_set_inside_explicit_update(self):
-    #     target = self.context.createSceneObject("ExtensiveObject", "target")
-    #     self.obj.beginUpdate()
-    #     self.obj.set("int", 1)
-    #     self.obj.setBinding("string", target)
-    #     self.obj.endUpdate()
-    #     self.assertEqual(self.obj.get("int"), 1)
-    #     self.assertEqual(self.obj.getBinding("string").getName(), "target")
+    def test_set_inside_explicit_update(self):
+        # set() and setBinding() open their own update only when none is active,
+        # so they also work batched inside beginUpdate()/endUpdate(), the way
+        # the C++ tests call them.
+        target = self.context.createSceneObject("ExtensiveObject", "target")
+        self.obj.beginUpdate()
+        self.obj.set("int", 1)
+        self.obj.set("float", 2.0, scene_rdl2.AttributeTimestep.TIMESTEP_END)
+        self.obj.set("vec3f", [4, 5, 6])
+        self.obj.set("scene_object", target)
+        self.obj.setBinding("string", target)
+        self.obj.resetToDefault("long")
+        self.assertTrue(self.obj.isUpdateActive())
+        self.obj.endUpdate()
+        self.assertFalse(self.obj.isUpdateActive())
+        self.assertEqual(self.obj.get("int"), 1)
+        self.assertEqual(self.obj.get("float", 1), 2.0)
+        self.assertEqual(self.obj.get("vec3f").toList(), [4.0, 5.0, 6.0])
+        self.assertEqual(self.obj.get("scene_object").getName(), "target")
+        self.assertEqual(self.obj.getBinding("string").getName(), "target")
+        self.assertEqual(self.obj.get("long"), 43)
+
+    def test_standalone_set_closes_its_update(self):
+        target = self.context.createSceneObject("ExtensiveObject", "target")
+        self.assertFalse(self.obj.isUpdateActive())
+        self.obj.set("int", 1)
+        self.obj.setBinding("string", target)
+        self.assertFalse(self.obj.isUpdateActive())
+        # A failed set() leaves no update open behind it.
+        with self.assertRaises(TypeError):
+            self.obj.set("int", 3.5)
+        self.assertFalse(self.obj.isUpdateActive())
+        # ...and does not close one the caller opened.
+        self.obj.beginUpdate()
+        with self.assertRaises(TypeError):
+            self.obj.set("int", 3.5)
+        self.assertTrue(self.obj.isUpdateActive())
+        self.obj.endUpdate()
+
+    def test_update_misuse_raises(self):
+        # Mismatched beginUpdate()/endUpdate() raise instead of aborting.
+        with self.assertRaises(RuntimeError):
+            self.obj.endUpdate()
+        self.obj.beginUpdate()
+        with self.assertRaises(RuntimeError):
+            self.obj.beginUpdate()
+        self.assertTrue(self.obj.isUpdateActive())
+        self.obj.endUpdate()
+        with self.assertRaises(RuntimeError):
+            self.obj.endUpdate()
+        self.obj.set("int", 1)
+        self.assertEqual(self.obj.get("int"), 1)
 
     def test_attribute_names_and_types(self):
         names_and_types = self.obj.getAttributeNamesAndTypes()

@@ -472,6 +472,11 @@ public:
     finline void endUpdate();
 
     /**
+     * Returns true between a beginUpdate() and its matching endUpdate().
+     */
+    bool isUpdateActive() const { return mUpdateActive; }
+
+    /**
      * update() is called automatically before rendering starts by RDL,
      * whenever the attributes or bindings of an object have changed
      * (on this object or any of its object-attributes or bindings).

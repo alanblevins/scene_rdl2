@@ -29,6 +29,37 @@ namespace py_scene_rdl2
     template <typename T> class StdVectorWrapper;
 
     //-------------------------------------
+    // Opens an update on a SceneObject for the lifetime of the guard, unless
+    // the caller already opened one with beginUpdate(). This lets setters
+    // be called either standalone or batched between beginUpdate() and
+    // endUpdate().
+
+    class ImplicitUpdateGuard
+    {
+    public:
+        explicit ImplicitUpdateGuard(rdl2::SceneObject& sceneObject) :
+            mSceneObject(sceneObject.isUpdateActive() ? nullptr : &sceneObject)
+        {
+            if (mSceneObject) {
+                mSceneObject->beginUpdate();
+            }
+        }
+
+        ~ImplicitUpdateGuard()
+        {
+            if (mSceneObject) {
+                mSceneObject->endUpdate();
+            }
+        }
+
+        ImplicitUpdateGuard(const ImplicitUpdateGuard&) = delete;
+        ImplicitUpdateGuard& operator=(const ImplicitUpdateGuard&) = delete;
+
+    private:
+        rdl2::SceneObject* mSceneObject;
+    };
+
+    //-------------------------------------
 
     template <typename T>
     inline constexpr std::size_t

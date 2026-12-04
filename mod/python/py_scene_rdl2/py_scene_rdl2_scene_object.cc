@@ -319,14 +319,18 @@ namespace py_scene_rdl2
             .def("set",
                  &extractAndSetAttributeValue,
                  (bp::arg("attrName"), bp::arg("attrValue")),
-                 "WRITE HELP LATER")
+                 "Set the value of an attribute (at both timesteps, for blurrable attributes).\n"
+                 "Opens and closes its own update unless one is already active, so it can be\n"
+                 "called standalone or batched between beginUpdate() and endUpdate().")
 
             .def("set",
                  &extractAndSetAttributeValueAtTimestep,
                  (bp::arg("attrName"), bp::arg("attrValue"), bp::arg("timestep")),
                  "Set the value of an attribute at a specific timestep.\n"
                  "For blurrable attributes, use AttributeTimestep.TIMESTEP_BEGIN (0)\n"
-                 "or AttributeTimestep.TIMESTEP_END (1).")
+                 "or AttributeTimestep.TIMESTEP_END (1).\n"
+                 "Opens and closes its own update unless one is already active, so it can be\n"
+                 "called standalone or batched between beginUpdate() and endUpdate().")
 
             .def("setBinding",
                  +[](scene_rdl2::rdl2::SceneObject& self, const std::string& attrName, scene_rdl2::rdl2::SceneObject* binding) {
@@ -338,21 +342,40 @@ namespace py_scene_rdl2
                      if (!attr->isBindable()) {
                          throw std::runtime_error("Attribute '" + attrName + "' is not bindable");
                      }
-                     scene_rdl2::rdl2::SceneObject::UpdateGuard guard(&self);
+                     ImplicitUpdateGuard guard(self);
                      self.setBinding(*attr, binding);
                  },
                  (bp::arg("attrName"), bp::arg("binding")),
                  "Set the binding for an attribute to a SceneObject (map), or None to unbind.\n"
-                 "This method manages its own update session for standalone calls.\n"
-                 "Use beginUpdate()/endUpdate() only to batch multiple set() or setBinding() operations.")
+                 "Opens and closes its own update unless one is already active, so it can be\n"
+                 "called standalone or batched between beginUpdate() and endUpdate().")
 
             .def("beginUpdate",
-                 &rdl2::SceneObject::beginUpdate,
-                 "Begins an update session for batching multiple set() or setBinding() operations.")
+                 +[](rdl2::SceneObject& self) {
+                     if (self.isUpdateActive()) {
+                         throw std::runtime_error("beginUpdate() called on '" + self.getName() +
+                                                  "' while an update is already active");
+                     }
+                     self.beginUpdate();
+                 },
+                 "Begins an update, for batching set() and setBinding() calls. Some calls, such\n"
+                 "as resetToDefault(), must be made inside one. Raises RuntimeError if an\n"
+                 "update is already active.")
 
             .def("endUpdate",
-                 &rdl2::SceneObject::endUpdate,
-                 "Ends an update session started with beginUpdate() after batching multiple set() or setBinding() operations.")
+                 +[](rdl2::SceneObject& self) {
+                     if (!self.isUpdateActive()) {
+                         throw std::runtime_error("endUpdate() called on '" + self.getName() +
+                                                  "' without a matching beginUpdate()");
+                     }
+                     self.endUpdate();
+                 },
+                 "Ends the update started with beginUpdate(). Raises RuntimeError if no update\n"
+                 "is active.")
+
+            .def("isUpdateActive",
+                 &rdl2::SceneObject::isUpdateActive,
+                 "True between beginUpdate() and endUpdate().")
 
             //------------------------------------------------
             // Downcasting to derived types:
