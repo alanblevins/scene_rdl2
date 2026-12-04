@@ -4,11 +4,9 @@
 """Mirrors tests/lib/scene/rdl2/TestLayer. See the bindings README for the
 "Mirrors" and "Omits" comments.
 
-Python cannot make Layer assignments yet, so the live tests build them from
-RDLA and inspect them through the generic attribute arrays ("geometries",
-"parts", "surface_shaders", ...). The commented-out tests mirror the C++ tests
-against a proposed Python API for the missing methods. Their assertions have
-not run, since those methods do not exist yet."""
+Some tests build their assignments with Layer.assign(); others read them
+from RDLA and inspect the generic attribute arrays ("geometries", "parts",
+"surface_shaders", ...), which also checks the reader."""
 
 import unittest
 
@@ -60,7 +58,7 @@ class TestLayer(Rdl2TestCase):
 
     def test_clear_layer(self):
         # Mirrors TestLayer::testClearLayer.
-        # Omits: assignment ids restarting at 0 (see the Layer TODO below).
+        # Assignment ids restarting at 0 are in test_clear_resets_assignment_ids.
         self.load("""
             Layer("/seq/shot/layer") {
                 {teapot1, "lid", material1, lights1},
@@ -113,8 +111,8 @@ class TestLayer(Rdl2TestCase):
     def test_serialize(self):
         # Mirrors TestLayer::testSerialize.
         # Omits: Layer.assign (reading RDLA into the context makes the
-        # assignments instead) and getAllGeometryToRootShaders (the attribute
-        # arrays are checked instead). See the Layer TODO below.
+        # assignments instead, which also covers the reader) and
+        # getAllGeometryToRootShaders (the attribute arrays are checked instead).
         self.load("""
             Layer("/seq/shot/layer") {
                 {teapot1, "lid", material1, lights1, displacement1, volumeShader1},
@@ -142,150 +140,173 @@ class TestLayer(Rdl2TestCase):
             ("/seq/shot/teapot1", "", "/seq/shot/material2", "/seq/shot/keyfill",
              "/seq/shot/displacement1", "/seq/shot/volumeShader1")])
 
-    # TODO: bind Layer.assign and the Layer lookups (py_scene_rdl2_layer.cc).
-    # Python cannot build or query layer assignments directly. The tests below
-    # mirror TestLayer::testAssignAndLookup, testDefaultAssignments,
-    # testClearLayer, and testIterators against this proposed API:
-    #   assign(geometry, partName, material, lightSet,
-    #          displacement=None, volumeShader=None) -> assignment id
-    #   lookup(assignmentId) / lookup(geometry, partName) -> (material, lightSet),
-    #       raising IndexError for unknown assignments
-    #   lookupDisplacement(id), lookupVolumeShader(id), lookupGeomAndPart(id)
-    #   getAssignmentIds(sceneObject) -> ids of the assignments using a geometry,
-    #       root shader, light set, displacement, or volume shader (begin()/end())
-    #
-    # def make_lights(self):
-    #     # Helper for the tests below.
-    #     self.load("")
-    #     return self.obj("keyfill").toLightSet(), self.obj("fillrim").toLightSet()
-    #
-    # def assert_lookup(self, result, material, light_set):
-    #     self.assertEqual(result[0].getName(), material.getName())
-    #     self.assertEqual(result[1].getName(), light_set.getName())
-    #
-    # def test_assign_and_lookup(self):
-    #     # Mirrors TestLayer::testAssignAndLookup.
-    #     lights1, lights2 = self.make_lights()
-    #     teapot1, teapot2 = (self.obj(n).toGeometry() for n in ("teapot1", "teapot2"))
-    #     material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
-    #     displacement1 = self.obj("displacement1").toDisplacement()
-    #     displacement2 = self.obj("displacement2").toDisplacement()
-    #     layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
-    #
-    #     layer.beginUpdate()
-    #     self.assertEqual(layer.assign(teapot1, "lid", material1, lights1, displacement1), 0)
-    #     self.assertEqual(layer.assign(teapot1, "body", material1, lights1), 1)
-    #     layer.endUpdate()
-    #     self.assert_lookup(layer.lookup(0), material1, lights1)
-    #     self.assert_lookup(layer.lookup(teapot1, "lid"), material1, lights1)
-    #     self.assert_lookup(layer.lookup(1), material1, lights1)
-    #     self.assert_lookup(layer.lookup(teapot1, "body"), material1, lights1)
-    #     with self.assertRaises(IndexError):
-    #         layer.lookup(2)
-    #     with self.assertRaises(IndexError):
-    #         layer.lookup(teapot2, "lid")
-    #     with self.assertRaises(IndexError):
-    #         layer.lookup(teapot1, "spout")
-    #
-    #     # Reassignments reuse the same assignment id.
-    #     layer.beginUpdate()
-    #     self.assertEqual(layer.assign(teapot1, "lid", material2, lights2, displacement2), 0)
-    #     layer.endUpdate()
-    #     self.assert_lookup(layer.lookup(0), material2, lights2)
-    #     self.assert_lookup(layer.lookup(teapot1, "lid"), material2, lights2)
-    #
-    #     # Same part names on different geometries are fine.
-    #     layer.beginUpdate()
-    #     layer.assign(teapot1, "lid", material1, lights1, displacement1)
-    #     layer.assign(teapot1, "body", material1, lights1)
-    #     layer.assign(teapot2, "lid", material2, lights2, displacement2)
-    #     layer.assign(teapot2, "body", material2, lights2)
-    #     layer.endUpdate()
-    #     self.assert_lookup(layer.lookup(teapot1, "lid"), material1, lights1)
-    #     self.assert_lookup(layer.lookup(teapot1, "body"), material1, lights1)
-    #     self.assert_lookup(layer.lookup(teapot2, "lid"), material2, lights2)
-    #     self.assert_lookup(layer.lookup(teapot2, "body"), material2, lights2)
-    #
-    # def test_default_assignments(self):
-    #     # Mirrors TestLayer::testDefaultAssignments.
-    #     lights1, _ = self.make_lights()
-    #     teapot = self.obj("teapot1").toGeometry()
-    #     material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
-    #     displacement = self.obj("displacement1").toDisplacement()
-    #     layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
-    #     layer.beginUpdate()
-    #     layer.assign(teapot, "lid", material1, lights1, displacement)
-    #     layer.assign(teapot, "body", material1, lights1)
-    #     layer.assign(teapot, "spout", material1, lights1, displacement)
-    #     layer.endUpdate()
-    #     self.assert_lookup(layer.lookup(teapot, "body"), material1, lights1)
-    #     with self.assertRaises(IndexError):
-    #         layer.lookup(teapot, "handle")
-    #
-    #     # A default ("") part assignment catches unassigned parts.
-    #     layer.beginUpdate()
-    #     layer.assign(teapot, "", material2, lights1, displacement)
-    #     layer.endUpdate()
-    #     self.assert_lookup(layer.lookup(teapot, "body"), material1, lights1)
-    #     self.assert_lookup(layer.lookup(teapot, "handle"), material2, lights1)
-    #
-    # def test_clear_resets_assignment_ids(self):
-    #     # Mirrors TestLayer::testClearLayer (the remainder).
-    #     lights1, _ = self.make_lights()
-    #     teapot = self.obj("teapot1").toGeometry()
-    #     material = self.obj("material1").toMaterial()
-    #     displacement = self.obj("displacement1").toDisplacement()
-    #     layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
-    #     layer.beginUpdate()
-    #     self.assertEqual(layer.assign(teapot, "lid", material, lights1, displacement), 0)
-    #     self.assertEqual(layer.assign(teapot, "body", material, lights1), 1)
-    #     self.assertEqual(layer.assign(teapot, "spout", material, lights1, displacement), 2)
-    #     layer.endUpdate()
-    #     layer.beginUpdate()
-    #     layer.clear()
-    #     self.assertEqual(layer.assign(teapot, "handle", material, lights1, displacement), 0)
-    #     layer.endUpdate()
-    #
-    # def test_iterators(self):
-    #     # Mirrors TestLayer::testIterators.
-    #     # Omits: its standalone FilterIndexIterator check, which is C++-only.
-    #     lights1, lights2 = self.make_lights()
-    #     teapot1, teapot2 = (self.obj(n).toGeometry() for n in ("teapot1", "teapot2"))
-    #     material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
-    #     displacement1 = self.obj("displacement1").toDisplacement()
-    #     displacement2 = self.obj("displacement2").toDisplacement()
-    #     volume1, volume2 = (self.obj(n) for n in ("volumeShader1", "volumeShader2"))
-    #     layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
-    #     layer.beginUpdate()
-    #     layer.assign(teapot1, "lid", material1, lights1, displacement1, volume1)
-    #     layer.assign(teapot1, "body", material1, lights1)
-    #     layer.assign(teapot2, "lid", material2, lights2, displacement2, volume2)
-    #     layer.assign(teapot2, "body", material2, lights2)
-    #     layer.endUpdate()
-    #
-    #     for geometry in (teapot1, teapot2):
-    #         ids = layer.getAssignmentIds(geometry)
-    #         self.assertEqual(len(ids), 2)
-    #         for i in ids:
-    #             self.assertEqual(layer.lookupGeomAndPart(i)[0].getName(), geometry.getName())
-    #     for material in (material1, material2):
-    #         ids = layer.getAssignmentIds(material)
-    #         self.assertEqual(len(ids), 2)
-    #         for i in ids:
-    #             self.assertEqual(layer.lookup(i)[0].getName(), material.getName())
-    #     for light_set in (lights1, lights2):
-    #         ids = layer.getAssignmentIds(light_set)
-    #         self.assertEqual(len(ids), 2)
-    #         for i in ids:
-    #             self.assertEqual(layer.lookup(i)[1].getName(), light_set.getName())
-    #     for displacement in (displacement1, displacement2):
-    #         ids = layer.getAssignmentIds(displacement)
-    #         self.assertEqual(len(ids), 1)
-    #         self.assertEqual(layer.lookupDisplacement(ids[0]).getName(), displacement.getName())
-    #     for volume in (volume1, volume2):
-    #         ids = layer.getAssignmentIds(volume)
-    #         self.assertEqual(len(ids), 1)
-    #         self.assertEqual(layer.lookupVolumeShader(ids[0]).getName(), volume.getName())
+    def make_lights(self):
+        # Helper for the tests below.
+        self.load("")
+        return self.obj("keyfill").toLightSet(), self.obj("fillrim").toLightSet()
+
+    def assert_lookup(self, result, material, light_set):
+        self.assertEqual(result[0].getName(), material.getName())
+        self.assertEqual(result[1].getName(), light_set.getName())
+
+    def test_assign_and_lookup(self):
+        # Mirrors TestLayer::testAssignAndLookup.
+        lights1, lights2 = self.make_lights()
+        teapot1, teapot2 = (self.obj(n).toGeometry() for n in ("teapot1", "teapot2"))
+        material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
+        displacement1 = self.obj("displacement1").toDisplacement()
+        displacement2 = self.obj("displacement2").toDisplacement()
+        layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+
+        layer.beginUpdate()
+        self.assertEqual(layer.assign(teapot1, "lid", material1, lights1, displacement1), 0)
+        self.assertEqual(layer.assign(teapot1, "body", material1, lights1), 1)
+        layer.endUpdate()
+        self.assert_lookup(layer.lookup(0), material1, lights1)
+        self.assert_lookup(layer.lookup(teapot1, "lid"), material1, lights1)
+        self.assert_lookup(layer.lookup(1), material1, lights1)
+        self.assert_lookup(layer.lookup(teapot1, "body"), material1, lights1)
+        with self.assertRaises(IndexError):
+            layer.lookup(2)
+        with self.assertRaises(IndexError):
+            layer.lookup(teapot2, "lid")
+        with self.assertRaises(IndexError):
+            layer.lookup(teapot1, "spout")
+
+        # Reassignments reuse the same assignment id.
+        layer.beginUpdate()
+        self.assertEqual(layer.assign(teapot1, "lid", material2, lights2, displacement2), 0)
+        layer.endUpdate()
+        self.assert_lookup(layer.lookup(0), material2, lights2)
+        self.assert_lookup(layer.lookup(teapot1, "lid"), material2, lights2)
+
+        # Same part names on different geometries are fine.
+        layer.beginUpdate()
+        layer.assign(teapot1, "lid", material1, lights1, displacement1)
+        layer.assign(teapot1, "body", material1, lights1)
+        layer.assign(teapot2, "lid", material2, lights2, displacement2)
+        layer.assign(teapot2, "body", material2, lights2)
+        layer.endUpdate()
+        self.assert_lookup(layer.lookup(teapot1, "lid"), material1, lights1)
+        self.assert_lookup(layer.lookup(teapot1, "body"), material1, lights1)
+        self.assert_lookup(layer.lookup(teapot2, "lid"), material2, lights2)
+        self.assert_lookup(layer.lookup(teapot2, "body"), material2, lights2)
+
+    def test_default_assignments(self):
+        # Mirrors TestLayer::testDefaultAssignments.
+        lights1, _ = self.make_lights()
+        teapot = self.obj("teapot1").toGeometry()
+        material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
+        displacement = self.obj("displacement1").toDisplacement()
+        layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        layer.beginUpdate()
+        layer.assign(teapot, "lid", material1, lights1, displacement)
+        layer.assign(teapot, "body", material1, lights1)
+        layer.assign(teapot, "spout", material1, lights1, displacement)
+        layer.endUpdate()
+        self.assert_lookup(layer.lookup(teapot, "body"), material1, lights1)
+        with self.assertRaises(IndexError):
+            layer.lookup(teapot, "handle")
+
+        # A default ("") part assignment catches unassigned parts.
+        layer.beginUpdate()
+        layer.assign(teapot, "", material2, lights1, displacement)
+        layer.endUpdate()
+        self.assert_lookup(layer.lookup(teapot, "body"), material1, lights1)
+        self.assert_lookup(layer.lookup(teapot, "handle"), material2, lights1)
+
+    def test_clear_resets_assignment_ids(self):
+        # Mirrors TestLayer::testClearLayer (the remainder).
+        lights1, _ = self.make_lights()
+        teapot = self.obj("teapot1").toGeometry()
+        material = self.obj("material1").toMaterial()
+        displacement = self.obj("displacement1").toDisplacement()
+        layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        layer.beginUpdate()
+        self.assertEqual(layer.assign(teapot, "lid", material, lights1, displacement), 0)
+        self.assertEqual(layer.assign(teapot, "body", material, lights1), 1)
+        self.assertEqual(layer.assign(teapot, "spout", material, lights1, displacement), 2)
+        layer.endUpdate()
+        layer.beginUpdate()
+        layer.clear()
+        self.assertEqual(layer.assign(teapot, "handle", material, lights1, displacement), 0)
+        layer.endUpdate()
+
+    def test_iterators(self):
+        # Mirrors TestLayer::testIterators.
+        # Omits: its standalone FilterIndexIterator check, which is C++-only.
+        lights1, lights2 = self.make_lights()
+        teapot1, teapot2 = (self.obj(n).toGeometry() for n in ("teapot1", "teapot2"))
+        material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
+        displacement1 = self.obj("displacement1").toDisplacement()
+        displacement2 = self.obj("displacement2").toDisplacement()
+        volume1, volume2 = (self.obj(n).toVolumeShader()
+                            for n in ("volumeShader1", "volumeShader2"))
+        layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        layer.beginUpdate()
+        layer.assign(teapot1, "lid", material1, lights1, displacement1, volume1)
+        layer.assign(teapot1, "body", material1, lights1)
+        layer.assign(teapot2, "lid", material2, lights2, displacement2, volume2)
+        layer.assign(teapot2, "body", material2, lights2)
+        layer.endUpdate()
+
+        for geometry in (teapot1, teapot2):
+            ids = layer.getAssignmentIds(geometry)
+            self.assertEqual(len(ids), 2)
+            for i in ids:
+                self.assertEqual(layer.lookupGeomAndPart(i)[0].getName(), geometry.getName())
+        for material in (material1, material2):
+            ids = layer.getAssignmentIds(material)
+            self.assertEqual(len(ids), 2)
+            for i in ids:
+                self.assertEqual(layer.lookup(i)[0].getName(), material.getName())
+        for light_set in (lights1, lights2):
+            ids = layer.getAssignmentIds(light_set)
+            self.assertEqual(len(ids), 2)
+            for i in ids:
+                self.assertEqual(layer.lookup(i)[1].getName(), light_set.getName())
+        for displacement in (displacement1, displacement2):
+            ids = layer.getAssignmentIds(displacement)
+            self.assertEqual(len(ids), 1)
+            self.assertEqual(layer.lookupDisplacement(ids[0]).getName(), displacement.getName())
+        for volume in (volume1, volume2):
+            ids = layer.getAssignmentIds(volume)
+            self.assertEqual(len(ids), 1)
+            self.assertEqual(layer.lookupVolumeShader(ids[0]).getName(), volume.getName())
+
+    def test_single_lookups_and_get_all(self):
+        lights1, lights2 = self.make_lights()
+        teapot1, teapot2 = (self.obj(n).toGeometry() for n in ("teapot1", "teapot2"))
+        material1, material2 = (self.obj(n).toMaterial() for n in ("material1", "material2"))
+        displacement = self.obj("displacement1").toDisplacement()
+        volume = self.obj("volumeShader1").toVolumeShader()
+        layer = self.context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        with self.assertRaises(RuntimeError):
+            layer.assign(teapot1, "lid", material1, lights1)
+        layer.beginUpdate()
+        lid = layer.assign(teapot1, "lid", material1, lights1, displacement=displacement)
+        body = layer.assign(teapot2, "body", material2, lights2, volumeShader=volume)
+        layer.endUpdate()
+
+        self.assertEqual(layer.lookupMaterial(lid).getName(), material1.getName())
+        self.assertEqual(layer.lookupLightSet(body).getName(), lights2.getName())
+        self.assertEqual(layer.lookupDisplacement(lid).getName(), displacement.getName())
+        self.assertIsNone(layer.lookupDisplacement(body))
+        self.assertIsNone(layer.lookupVolumeShader(lid))
+        self.assertEqual(layer.lookupVolumeShader(body).getName(), volume.getName())
+        for lookup in (layer.lookupMaterial, layer.lookupLightSet, layer.lookupDisplacement,
+                       layer.lookupVolumeShader):
+            with self.subTest(lookup.__name__):
+                for bad_id in (-1, 2):
+                    with self.assertRaises(IndexError):
+                        lookup(bad_id)
+
+        self.assertEqual(names(layer.getAllGeometries()), ["/seq/shot/teapot1", "/seq/shot/teapot2"])
+        self.assertEqual(names(layer.getAllMaterials()), ["/seq/shot/material1", "/seq/shot/material2"])
+        self.assertEqual(names(layer.getAllLightSets()), ["/seq/shot/fillrim", "/seq/shot/keyfill"])
+        self.assertEqual(names(layer.getAllRootShaders()),
+                         ["/seq/shot/displacement1", "/seq/shot/material1", "/seq/shot/material2",
+                          "/seq/shot/volumeShader1"])
 
     def test_rdla_assignments(self):
         self.load("""
