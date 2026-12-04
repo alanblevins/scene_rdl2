@@ -861,6 +861,13 @@ namespace py_scene_rdl2
                                     bp::arg("vyParam"),
                                     bp::arg("vzParam"))))
 
+            .def(bp::init<const rdl2::Vec3d&,
+                          const rdl2::Vec3d&,
+                          const rdl2::Vec3d&>(
+                                  ( bp::arg("vxParam"),
+                                    bp::arg("vyParam"),
+                                    bp::arg("vzParam"))))
+
             .def("__init__",
                  bp::make_constructor( &rdl2MatrixTypeCtor_PyContainer<math::Mat3d, bp::list> ))
 
@@ -1087,6 +1094,15 @@ namespace py_scene_rdl2
                           const rdl2::Vec4f&,
                           const rdl2::Vec4f&,
                           const rdl2::Vec4f&>(
+                                  ( bp::arg("vxParam"),
+                                    bp::arg("vyParam"),
+                                    bp::arg("vzParam"),
+                                    bp::arg("vwParam") )))
+
+            .def(bp::init<const rdl2::Vec4d&,
+                          const rdl2::Vec4d&,
+                          const rdl2::Vec4d&,
+                          const rdl2::Vec4d&>(
                                   ( bp::arg("vxParam"),
                                     bp::arg("vyParam"),
                                     bp::arg("vzParam"),
@@ -1430,6 +1446,9 @@ namespace py_scene_rdl2
             .def("__repr__", &rdl2Type__repr__<math::Vec2i>)
 
             .def("__getitem__", &rdl2Type__getitem__<math::Vec2i>)
+
+            .def("__eq__", &rdl2Type__eq__<math::Vec2i>)
+            .def("__ne__", &rdl2Type__ne__<math::Vec2i>)
 
             .def_readwrite("x", &math::Vec2i::x)
 
