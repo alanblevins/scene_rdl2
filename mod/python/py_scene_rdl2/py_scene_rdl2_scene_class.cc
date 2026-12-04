@@ -21,24 +21,52 @@ namespace py_scene_rdl2
     // rdl2::SceneClass
     //------------------------------------
 
-    // To distinguish between all rdl2::SceneClass::declareAttribute<T> overloads
-    template <typename T>
-    using declareAttrMethodPtr_t = rdl2::AttributeKey<T>
-                                        (rdl2::SceneClass::*)
-                                            (const std::string&,
-                                             rdl2::AttributeFlags,
-                                             rdl2::SceneObjectInterface,
-                                             const std::vector<std::string>&);
+    using PySceneClassClass_t = bp::class_<rdl2::SceneClass,
+                                           std::shared_ptr<rdl2::SceneClass>,
+                                           boost::noncopyable>;
 
-    // To distinguish between all py_scene_rdl2::declareAttribute<T> overloads
-    template <typename T>
-    using declareAttrFuncPtr_t = rdl2::AttributeKey<T>
-                                        (*) (rdl2::SceneClass&,
-                                             const std::string&,
-                                             const T&,
-                                             rdl2::AttributeFlags,
-                                             rdl2::SceneObjectInterface,
-                                             const std::vector<std::string>&);
+    // Every attribute type with a Python AttributeKey class, as
+    // X(AttributeType enumerator, C++ type).
+    #define PY_SCENE_RDL2_ATTRIBUTE_TYPES(X) \
+        X(TYPE_BOOL, rdl2::Bool) \
+        X(TYPE_INT, rdl2::Int) \
+        X(TYPE_LONG, rdl2::Long) \
+        X(TYPE_FLOAT, rdl2::Float) \
+        X(TYPE_DOUBLE, rdl2::Double) \
+        X(TYPE_STRING, rdl2::String) \
+        X(TYPE_RGB, rdl2::Rgb) \
+        X(TYPE_RGBA, rdl2::Rgba) \
+        X(TYPE_VEC2F, rdl2::Vec2f) \
+        X(TYPE_VEC2D, rdl2::Vec2d) \
+        X(TYPE_VEC3F, rdl2::Vec3f) \
+        X(TYPE_VEC3D, rdl2::Vec3d) \
+        X(TYPE_VEC4F, rdl2::Vec4f) \
+        X(TYPE_VEC4D, rdl2::Vec4d) \
+        X(TYPE_MAT3F, rdl2::Mat3f) \
+        X(TYPE_MAT3D, rdl2::Mat3d) \
+        X(TYPE_MAT4F, rdl2::Mat4f) \
+        X(TYPE_MAT4D, rdl2::Mat4d) \
+        X(TYPE_SCENE_OBJECT, rdl2::SceneObject*) \
+        X(TYPE_BOOL_VECTOR, rdl2::BoolVector) \
+        X(TYPE_INT_VECTOR, rdl2::IntVector) \
+        X(TYPE_LONG_VECTOR, rdl2::LongVector) \
+        X(TYPE_FLOAT_VECTOR, rdl2::FloatVector) \
+        X(TYPE_DOUBLE_VECTOR, rdl2::DoubleVector) \
+        X(TYPE_STRING_VECTOR, rdl2::StringVector) \
+        X(TYPE_RGB_VECTOR, rdl2::RgbVector) \
+        X(TYPE_RGBA_VECTOR, rdl2::RgbaVector) \
+        X(TYPE_VEC2F_VECTOR, rdl2::Vec2fVector) \
+        X(TYPE_VEC2D_VECTOR, rdl2::Vec2dVector) \
+        X(TYPE_VEC3F_VECTOR, rdl2::Vec3fVector) \
+        X(TYPE_VEC3D_VECTOR, rdl2::Vec3dVector) \
+        X(TYPE_VEC4F_VECTOR, rdl2::Vec4fVector) \
+        X(TYPE_VEC4D_VECTOR, rdl2::Vec4dVector) \
+        X(TYPE_MAT3F_VECTOR, rdl2::Mat3fVector) \
+        X(TYPE_MAT3D_VECTOR, rdl2::Mat3dVector) \
+        X(TYPE_MAT4F_VECTOR, rdl2::Mat4fVector) \
+        X(TYPE_MAT4D_VECTOR, rdl2::Mat4dVector) \
+        X(TYPE_SCENE_OBJECT_VECTOR, rdl2::SceneObjectVector) \
+        X(TYPE_SCENE_OBJECT_INDEXABLE, rdl2::SceneObjectIndexable)
 
     template <typename T>
     bp::detail::keywords<5>
@@ -46,9 +74,9 @@ namespace py_scene_rdl2
     {
         return ( bp::arg("name"),
                  bp::arg("defaultValue"),
-                 bp::arg("flags"),
-                 bp::arg("objectType"),
-                 bp::arg("aliases") );
+                 bp::arg("flags") = rdl2::FLAGS_NONE,
+                 bp::arg("objectType") = rdl2::INTERFACE_GENERIC,
+                 bp::arg("aliases") = bp::list() );
     }
 
     template <typename T>
@@ -58,28 +86,63 @@ namespace py_scene_rdl2
                                   const T& defaultValue,
                                   rdl2::AttributeFlags flags,
                                   rdl2::SceneObjectInterface objectType,
-                                  // NOTE: must be a list of strings
-                                  bp::list& aliasesPyList)
+                                  const bp::object& aliases)
     {
-        //-------------------------------------------
-        // If aliasesPyList is not empty, convert it to a std::vector<std::string>
-        //-------------------------------------------
+        // aliases may be any iterable of strings, such as a list or tuple.
+        std::vector<std::string> aliasVector;
+        for (bp::stl_input_iterator<std::string> it(aliases), end; it != end; ++it) {
+            aliasVector.push_back(*it);
+        }
+        return self.declareAttribute<T>(name, defaultValue, flags, objectType, aliasVector);
+    }
 
-        const std::vector<std::string> aliases =
-                (bp::len(aliasesPyList) > 0) ?
-                        conversions::PyPrimitiveContainerToStdVector<std::string>(aliasesPyList)
-                        :
-                        std::vector<std::string>{ };
+    // SceneClass::getAttribute(key) indexes its attribute vector without
+    // checking the key, so an invalid key or one from another SceneClass would
+    // read out of bounds. Find the attribute the key refers to instead.
+    template <typename T>
+    rdl2::Attribute*
+    PySceneClass_getAttributeByKey(rdl2::SceneClass& self, const rdl2::AttributeKey<T>& key)
+    {
+        if (key.isValid()) {
+            for (auto it = self.beginAttributes(); it != self.endAttributes(); ++it) {
+                if ((*it)->getType() == rdl2::attributeType<T>() &&
+                    rdl2::AttributeKey<T>(**it) == key) {
+                    return *it;
+                }
+            }
+        }
+        const std::string message = "AttributeKey is invalid or does not belong to SceneClass '" +
+                self.getName() + "'";
+        PyErr_SetString(PyExc_ValueError, message.c_str());
+        bp::throw_error_already_set();
+        return nullptr;
+    }
 
-        //-------------------------------------------
-        // Call the actual rdl2::SceneClass::declareAttribute<T>() method
-        //-------------------------------------------
+    template <typename T>
+    void
+    defGetAttributeByKey(PySceneClassClass_t& pyClass)
+    {
+        pyClass.def("getAttribute",
+                    &PySceneClass_getAttributeByKey<T>,
+                    bp::arg("key"),
+                    bp::return_internal_reference<>(),
+                    "Retrieves the full Attribute object for the given AttributeKey. Raises\n"
+                    "ValueError if the key is invalid or belongs to another SceneClass.");
+    }
 
-        return self.declareAttribute<T>(name,
-                                        defaultValue,
-                                        flags,
-                                        objectType,
-                                        aliases);;
+    // Returns an AttributeKey of the class matching the attribute's type.
+    bp::object
+    PySceneClass_getAttributeKey(const rdl2::SceneClass& self, const std::string& name)
+    {
+        const rdl2::Attribute* attribute = self.getAttribute(name);
+        switch (attribute->getType()) {
+    #define PY_SCENE_RDL2_KEY_CASE(TYPE, T) \
+        case rdl2::TYPE: return bp::object(self.getAttributeKey<T>(name));
+        PY_SCENE_RDL2_ATTRIBUTE_TYPES(PY_SCENE_RDL2_KEY_CASE)
+    #undef PY_SCENE_RDL2_KEY_CASE
+        default:
+            throw std::runtime_error("Attribute '" + name + "' has an unknown type");
+        }
     }
 
     inline std::string
@@ -138,11 +201,9 @@ namespace py_scene_rdl2
                  "metadata in the attributes themselves), while you're reading it... game over. "
                  "RDL does not synchronize that for you.";
 
-        using PySceneClassClass_t = bp::class_<rdl2::SceneClass,
-                                               std::shared_ptr<rdl2::SceneClass>,
-                                               boost::noncopyable>;
+        PySceneClassClass_t pySceneClass("SceneClass", rdl2SceneClassDocstring.c_str(), bp::no_init);
 
-        PySceneClassClass_t("SceneClass", rdl2SceneClassDocstring.c_str(), bp::no_init)
+        pySceneClass
 
             .def("getName",
                  &rdl2::SceneClass::getName,
@@ -172,82 +233,82 @@ namespace py_scene_rdl2
              // provide all rdl2::SceneClass::declareAttribute<T> overloads
 
             .def("declareBoolAttr",
-                 (declareAttrFuncPtr_t<rdl2::Bool>) &PySceneClass_declareAttribute<rdl2::Bool>,
+                 &PySceneClass_declareAttribute<rdl2::Bool>,
                  generateDeclareAttrDefaultArgs<rdl2::Bool>(),
                  createDeclareAttrDocstr("Bool").c_str())
 
             .def("declareIntAttr",
-                 (declareAttrFuncPtr_t<rdl2::Int>) &PySceneClass_declareAttribute<rdl2::Int>,
+                 &PySceneClass_declareAttribute<rdl2::Int>,
                  generateDeclareAttrDefaultArgs<rdl2::Int>(),
                  createDeclareAttrDocstr("Int").c_str())
 
             .def("declareLongAttr",
-                 (declareAttrFuncPtr_t<rdl2::Long>) &PySceneClass_declareAttribute<rdl2::Long>,
+                 &PySceneClass_declareAttribute<rdl2::Long>,
                  generateDeclareAttrDefaultArgs<rdl2::Long>(),
                  createDeclareAttrDocstr("Long").c_str())
 
             .def("declareFloatAttr",
-                 (declareAttrFuncPtr_t<rdl2::Float>) &PySceneClass_declareAttribute<rdl2::Float>,
+                 &PySceneClass_declareAttribute<rdl2::Float>,
                  generateDeclareAttrDefaultArgs<rdl2::Float>(),
                  createDeclareAttrDocstr("Float").c_str())
 
             .def("declareDoubleAttr",
-                 (declareAttrFuncPtr_t<rdl2::Double>) &PySceneClass_declareAttribute<rdl2::Double>,
+                 &PySceneClass_declareAttribute<rdl2::Double>,
                  generateDeclareAttrDefaultArgs<rdl2::Double>(),
                  createDeclareAttrDocstr("Double").c_str())
 
             .def("declareStringAttr",
-                 (declareAttrFuncPtr_t<rdl2::String>) &PySceneClass_declareAttribute<rdl2::String>,
+                 &PySceneClass_declareAttribute<rdl2::String>,
                  generateDeclareAttrDefaultArgs<rdl2::String>(),
                  createDeclareAttrDocstr("String").c_str())
 
             .def("declareRgbAttr",
-                 (declareAttrFuncPtr_t<rdl2::Rgb>) &PySceneClass_declareAttribute<rdl2::Rgb>,
+                 &PySceneClass_declareAttribute<rdl2::Rgb>,
                  generateDeclareAttrDefaultArgs<rdl2::Rgb>(),
                  createDeclareAttrDocstr("Rgb").c_str())
 
             .def("declareRgbaAttr",
-                 (declareAttrFuncPtr_t<rdl2::Rgba>) &PySceneClass_declareAttribute<rdl2::Rgba>,
+                 &PySceneClass_declareAttribute<rdl2::Rgba>,
                  generateDeclareAttrDefaultArgs<rdl2::Rgba>(),
                  createDeclareAttrDocstr("Rgba").c_str())
 
             .def("declareVec2fAttr",
-                 (declareAttrFuncPtr_t<rdl2::Vec2f>) &PySceneClass_declareAttribute<rdl2::Vec2f>,
+                 &PySceneClass_declareAttribute<rdl2::Vec2f>,
                  generateDeclareAttrDefaultArgs<rdl2::Vec2f>(),
                  createDeclareAttrDocstr("Vec2f").c_str())
 
             .def("declareVec2dAttr",
-                 (declareAttrFuncPtr_t<rdl2::Vec2d>) &PySceneClass_declareAttribute<rdl2::Vec2d>,
+                 &PySceneClass_declareAttribute<rdl2::Vec2d>,
                  generateDeclareAttrDefaultArgs<rdl2::Vec2d>(),
                  createDeclareAttrDocstr("Vec2d").c_str())
 
             .def("declareVec3fAttr",
-                 (declareAttrFuncPtr_t<rdl2::Vec3f>) &PySceneClass_declareAttribute<rdl2::Vec3f>,
+                 &PySceneClass_declareAttribute<rdl2::Vec3f>,
                  generateDeclareAttrDefaultArgs<rdl2::Vec3f>(),
                  createDeclareAttrDocstr("Vec3f").c_str())
 
             .def("declareVec3dAttr",
-                 (declareAttrFuncPtr_t<rdl2::Vec3d>) &PySceneClass_declareAttribute<rdl2::Vec3d>,
+                 &PySceneClass_declareAttribute<rdl2::Vec3d>,
                  generateDeclareAttrDefaultArgs<rdl2::Vec3d>(),
                  createDeclareAttrDocstr("Vec3d").c_str())
 
             .def("declareVec4fAttr",
-                 (declareAttrFuncPtr_t<rdl2::Vec4f>) &PySceneClass_declareAttribute<rdl2::Vec4f>,
+                 &PySceneClass_declareAttribute<rdl2::Vec4f>,
                  generateDeclareAttrDefaultArgs<rdl2::Vec4f>(),
                  createDeclareAttrDocstr("Vec4f").c_str())
 
             .def("declareVec4dAttr",
-                 (declareAttrFuncPtr_t<rdl2::Vec4d>) &PySceneClass_declareAttribute<rdl2::Vec4d>,
+                 &PySceneClass_declareAttribute<rdl2::Vec4d>,
                  generateDeclareAttrDefaultArgs<rdl2::Vec4d>(),
                  createDeclareAttrDocstr("Vec4d").c_str())
 
             .def("declareMat4fAttr",
-                 (declareAttrFuncPtr_t<rdl2::Mat4f>) &PySceneClass_declareAttribute<rdl2::Mat4f>,
+                 &PySceneClass_declareAttribute<rdl2::Mat4f>,
                  generateDeclareAttrDefaultArgs<rdl2::Mat4f>(),
                  createDeclareAttrDocstr("Mat4f").c_str())
 
             .def("declareMat4dAttr",
-                 (declareAttrFuncPtr_t<rdl2::Mat4d>) &PySceneClass_declareAttribute<rdl2::Mat4d>,
+                 &PySceneClass_declareAttribute<rdl2::Mat4d>,
                  generateDeclareAttrDefaultArgs<rdl2::Mat4d>(),
                  createDeclareAttrDocstr("Mat4d").c_str())
 
@@ -263,6 +324,12 @@ namespace py_scene_rdl2
                  "\n"
                  "Inputs:    name    The name of the attribute you want. \n"
                  "Returns:     A read-only version of the Attribute object.")
+
+            .def("getAttributeKey",
+                 &PySceneClass_getAttributeKey,
+                 bp::arg("name"),
+                 "Retrieves the AttributeKey for the attribute with the given name, as the\n"
+                 "AttributeKey class matching the attribute's type (e.g. AttributeKeyFloat).")
 
             .def("getAttributeNamesAndTypes",
                  &getAttributeNamesAndTypes,
@@ -302,14 +369,12 @@ namespace py_scene_rdl2
                  "WRITE HELP LATER")
                     ;
 
-        //----------------------
-        // TODO: provide all overloads for
-        //     rdl2::SceneClass::getAttribute<T>(AttributeKey<T>)
-        //     and
-        //     rdl2::SceneClass::getAttributeKey<T>(const std::string&)
-        //
+        // getAttribute(key) overloads, one per AttributeKey class.
+    #define PY_SCENE_RDL2_DEF_GET_ATTRIBUTE(TYPE, T) defGetAttributeByKey<T>(pySceneClass);
+        PY_SCENE_RDL2_ATTRIBUTE_TYPES(PY_SCENE_RDL2_DEF_GET_ATTRIBUTE)
+    #undef PY_SCENE_RDL2_DEF_GET_ATTRIBUTE
+
         // TODO: provide bindings for rest of the methods, or expose any maps/vectors, etc.
-        //
     }
 
 } // namespace py_scene_rdl2
