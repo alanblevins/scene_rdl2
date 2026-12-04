@@ -6,6 +6,8 @@
 
 // scene_rdl2
 #include <scene_rdl2/scene/rdl2/Camera.h>
+#include <scene_rdl2/scene/rdl2/Geometry.h>
+#include <scene_rdl2/scene/rdl2/Material.h>
 #include <scene_rdl2/scene/rdl2/Node.h>
 using namespace scene_rdl2;
 
@@ -97,6 +99,32 @@ namespace py_scene_rdl2
             .def("setNear", &rdl2::Camera::setNear, bp::arg("near"))
 
             .def("setFar", &rdl2::Camera::setFar, bp::arg("far"))
+
+            .def("setFocalLength",
+                 &rdl2::Camera::setFocalLength,
+                 bp::arg("length"),
+                 "Sets the focal length, for camera types that have one. The base Camera ignores it.")
+
+            .def("setFilmApertureWidth",
+                 &rdl2::Camera::setFilmApertureWidth,
+                 bp::arg("width"),
+                 "Sets the film aperture width, for camera types that have one. The base Camera ignores "
+                 "it.")
+
+            .def("getMediumMaterial",
+                 +[](const rdl2::Camera& self) -> bp::object {
+                     const rdl2::Material* material = self.getMediumMaterial();
+                     return material ? bp::object(boost::cref(*material)) : bp::object();
+                 },
+                 "Returns the Material the camera is inside (the \"medium_material\" attribute), or None.")
+
+            .def("getMediumGeometry",
+                 +[](const rdl2::Camera& self) -> bp::object {
+                     const rdl2::Geometry* geometry = self.getMediumGeometry();
+                     return geometry ? bp::object(boost::cref(*geometry)) : bp::object();
+                 },
+                 "Returns the Geometry the medium material applies to (the \"medium_geometry\" "
+                 "attribute), or None.")
             ;
     }
 
