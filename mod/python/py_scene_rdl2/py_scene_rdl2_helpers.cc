@@ -486,6 +486,29 @@ getAttrTypeName(scene_rdl2::rdl2::AttributeType attrType)
 
 //-------------------------------------------------------------------------------------
 //
+// Extract a math object (Vec3f, Rgb, Mat4f, ...) of exactly type T, raising
+// TypeError when pyValue is not a list, a tuple or an object of that type.
+//
+//-------------------------------------------------------------------------------------
+
+template <typename T>
+T
+extractMathObject(const bp::object& pyValue, const std::string& attrName)
+{
+    bp::extract<T> extracted(pyValue);
+    if (!extracted.check()) {
+        const std::string typeName = bp::extract<std::string>(
+                pyValue.attr("__class__").attr("__name__"));
+        const std::string message = "Value for attribute '" + attrName +
+                "' must be a list, a tuple or a matching math object, not " + typeName;
+        PyErr_SetString(PyExc_TypeError, message.c_str());
+        bp::throw_error_already_set();
+    }
+    return extracted();
+}
+
+//-------------------------------------------------------------------------------------
+//
 // Set primitive types
 //
 //-------------------------------------------------------------------------------------
@@ -564,6 +587,9 @@ internal_setVecAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
             value[idx] = bp::extract<typename T::Scalar>(pyTuple[idx]);
         }
     }
+    else {
+        value = extractMathObject<T>(pyValue, attrName);
+    }
 
     // Set the value, opening an update unless one is already active
     if (isValid) {
@@ -634,9 +660,7 @@ internal_setMatrixAttrValue(scene_rdl2::rdl2::SceneObject& sceneObject,
         }
     }
     else {
-        PyErr_SetString(PyExc_TypeError,
-                "Value passed to set() must be a list or tuple.");
-        bp::throw_error_already_set();
+        value = extractMathObject<T>(pyValue, attrName);
     }
 
     // Set the value, opening an update unless one is already active
@@ -718,9 +742,7 @@ internal_setVecAttrValueAtTimestep(scene_rdl2::rdl2::SceneObject& sceneObject,
         }
     }
     else {
-        PyErr_SetString(PyExc_TypeError,
-                "Value passed to set() must be a list or tuple.");
-        bp::throw_error_already_set();
+        value = extractMathObject<T>(pyValue, attrName);
     }
 
     ImplicitUpdateGuard updateGuard(sceneObject);
@@ -781,9 +803,7 @@ internal_setMatrixAttrValueAtTimestep(scene_rdl2::rdl2::SceneObject& sceneObject
         }
     }
     else {
-        PyErr_SetString(PyExc_TypeError,
-                "Value passed to set() must be a list or tuple.");
-        bp::throw_error_already_set();
+        value = extractMathObject<T>(pyValue, attrName);
     }
 
     ImplicitUpdateGuard updateGuard(sceneObject);
@@ -1360,6 +1380,14 @@ extractAndSetAttributeValueAtTimestep(scene_rdl2::rdl2::SceneObject& sceneObject
     const scene_rdl2::rdl2::Attribute* attr = sc.getAttribute(attrName);
     if (!attr) {
         throw std::runtime_error("Unknown attribute '" + attrName + "'");
+    }
+
+    // As in C++, a non-blurrable attribute holds a single value and ignores the
+    // timestep. This also covers the vector and SceneObject attribute types,
+    // which are never blurrable.
+    if (!attr->isBlurrable()) {
+        extractAndSetAttributeValue(sceneObject, attrName, pyValue);
+        return;
     }
 
     const scene_rdl2::rdl2::AttributeType attrType = attr->getType();

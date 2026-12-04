@@ -328,7 +328,8 @@ namespace py_scene_rdl2
                  (bp::arg("attrName"), bp::arg("attrValue"), bp::arg("timestep")),
                  "Set the value of an attribute at a specific timestep.\n"
                  "For blurrable attributes, use AttributeTimestep.TIMESTEP_BEGIN (0)\n"
-                 "or AttributeTimestep.TIMESTEP_END (1).\n"
+                 "or AttributeTimestep.TIMESTEP_END (1). Other attributes hold a single\n"
+                 "value and ignore the timestep, as in C++.\n"
                  "Opens and closes its own update unless one is already active, so it can be\n"
                  "called standalone or batched between beginUpdate() and endUpdate().")
 
