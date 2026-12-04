@@ -351,6 +351,8 @@ namespace py_scene_rdl2
         PyAttributeKeyTClass_t(pyClassName.c_str(), rdl2AttrKeyDocstring.c_str(),
                 bp::init<const rdl2::Attribute&>(bp::arg("attribute")))
 
+            .def(bp::init<>())
+
             .def("__eq__", &AttrKeyT_t::operator==)
             .def("__ne__", &AttrKeyT_t::operator!=)
 
@@ -394,8 +396,11 @@ namespace py_scene_rdl2
         registerAttributeKeyPyBinding<rdl2::Vec3d>  ("Vec3d");
         registerAttributeKeyPyBinding<rdl2::Vec4f>  ("Vec4f");
         registerAttributeKeyPyBinding<rdl2::Vec4d>  ("Vec4d");
+        registerAttributeKeyPyBinding<rdl2::Mat3f>  ("Mat3f");
+        registerAttributeKeyPyBinding<rdl2::Mat3d>  ("Mat3d");
         registerAttributeKeyPyBinding<rdl2::Mat4f>  ("Mat4f");
         registerAttributeKeyPyBinding<rdl2::Mat4d>  ("Mat4d");
+        registerAttributeKeyPyBinding<rdl2::SceneObject*>("SceneObject");
 
         registerAttributeKeyPyBinding<rdl2::BoolVector>   ("BoolVector");
         registerAttributeKeyPyBinding<rdl2::IntVector>    ("IntVector");
@@ -411,10 +416,13 @@ namespace py_scene_rdl2
         registerAttributeKeyPyBinding<rdl2::Vec3dVector>  ("Vec3dVector");
         registerAttributeKeyPyBinding<rdl2::Vec4fVector>  ("Vec4fVector");
         registerAttributeKeyPyBinding<rdl2::Vec4dVector>  ("Vec4dVector");
+        registerAttributeKeyPyBinding<rdl2::Mat3fVector>  ("Mat3fVector");
+        registerAttributeKeyPyBinding<rdl2::Mat3dVector>  ("Mat3dVector");
         registerAttributeKeyPyBinding<rdl2::Mat4fVector>  ("Mat4fVector");
         registerAttributeKeyPyBinding<rdl2::Mat4dVector>  ("Mat4dVector");
 
         registerAttributeKeyPyBinding<rdl2::SceneObjectVector>  ("SceneObjectVector");
+        registerAttributeKeyPyBinding<rdl2::SceneObjectIndexable>("SceneObjectIndexable");
     }
 
 } // namespace py_scene_rdl2
