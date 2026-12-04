@@ -6,6 +6,7 @@ bindings README for the "Mirrors" and "Omits" comments."""
 
 import unittest
 
+import scene_rdl2
 from rdl2_test_util import Rdl2TestCase, make_context, names
 
 
@@ -24,8 +25,7 @@ class TestSets(Rdl2TestCase):
         self.rig = self.context.createSceneObject("LightSet", "/seq/shot/LT_RIG").toLightSet()
 
     def geometry_count(self):
-        # getGeometries() is broken (see the TODO below), so read the attribute.
-        return len(self.asset.get("geometries").toList())
+        return len(self.asset.getGeometries().toList())
 
     def add_geometries(self, *geometries):
         self.asset.beginUpdate()
@@ -100,13 +100,12 @@ class TestSets(Rdl2TestCase):
         with self.assertRaises(RuntimeError):
             self.asset.add(self.teapot1)
 
-    # TODO: fix GeometrySet.getGeometries (py_scene_rdl2_geometry_set.cc): it
-    # raises "No to_python (by-value) converter found for C++ type:
-    # scene_rdl2::rdl2::SceneObject". The C++ tests read set sizes through it.
-    # def test_get_geometries(self):
-    #     self.add_geometries(self.teapot1)
-    #     self.assertEqual([g.getName() for g in self.asset.getGeometries().toList()],
-    #                      ["/seq/shot/teapot1"])
+    def test_get_geometries(self):
+        self.add_geometries(self.teapot1)
+        geometries = self.asset.getGeometries()
+        self.assertIsInstance(geometries, scene_rdl2.SceneObjectIndexable)
+        self.assertEqual([g.getName() for g in geometries.toList()],
+                         ["/seq/shot/teapot1"])
 
     def test_add_light(self):
         # Mirrors TestSets::testAddLight.
