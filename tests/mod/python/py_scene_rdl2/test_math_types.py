@@ -66,12 +66,10 @@ class TestVectors(Rdl2TestCase):
         self.assertEqual((v.x, v.y), (3, -4))
         self.assertEqual(v.toList(), [3, -4])
 
-    # TODO: fix the Vec2i binding (py_scene_rdl2_types.cc): it does not bind
-    # __eq__/__ne__, so == falls back to identity and equal values compare False.
-    # def test_vec2i_equality(self):
-    #     self.assertTrue(scene_rdl2.Vec2i(1, 2) == scene_rdl2.Vec2i(1, 2))
-    #     self.assertTrue(scene_rdl2.Vec2i(1, 2) != scene_rdl2.Vec2i(1, 3))
-
+    def test_vec2i_equality(self):
+        self.assertTrue(scene_rdl2.Vec2i(1, 2) == scene_rdl2.Vec2i(1, 2))
+        self.assertTrue(scene_rdl2.Vec2i(1, 2) != scene_rdl2.Vec2i(1, 3))
+        self.assertFalse(scene_rdl2.Vec2i(1, 2) != scene_rdl2.Vec2i(1, 2))
 
 class TestColors(Rdl2TestCase):
 
@@ -115,12 +113,19 @@ class TestMatrices(Rdl2TestCase):
         rows = [scene_rdl2.Vec4f(*row) for row in RAMP4]
         self.assertEqual(scene_rdl2.Mat4f(*rows).toList(), RAMP4)
 
-    # TODO: fix the Mat4d binding (py_scene_rdl2_types.cc): its four-row
-    # constructor is bound with Vec4f rows, so Mat4d(Vec4d, ...) raises
-    # ArgumentError.
-    # def test_mat4d_row_vector_constructor_takes_vec4d(self):
-    #     rows = [scene_rdl2.Vec4d(*row) for row in RAMP4]
-    #     self.assertEqual(scene_rdl2.Mat4d(*rows).toList(), RAMP4)
+    def test_mat4d_row_vector_constructor_takes_vec4d(self):
+        rows = [scene_rdl2.Vec4d(*row) for row in RAMP4]
+        self.assertEqual(scene_rdl2.Mat4d(*rows).toList(), RAMP4)
+        # Vec4f rows are still accepted.
+        rows = [scene_rdl2.Vec4f(*row) for row in RAMP4]
+        self.assertEqual(scene_rdl2.Mat4d(*rows).toList(), RAMP4)
+
+    def test_mat3d_row_vector_constructor_takes_vec3d(self):
+        ramp3 = [[0, 1, 2], [3, 4, 5], [6, 7, 8]]
+        rows = [scene_rdl2.Vec3d(*row) for row in ramp3]
+        self.assertEqual(scene_rdl2.Mat3d(*rows).toList(), ramp3)
+        rows = [scene_rdl2.Vec3f(*row) for row in ramp3]
+        self.assertEqual(scene_rdl2.Mat3d(*rows).toList(), ramp3)
 
     def test_row_accessors_and_flat_indexing(self):
         m = scene_rdl2.Mat4f(RAMP4)
