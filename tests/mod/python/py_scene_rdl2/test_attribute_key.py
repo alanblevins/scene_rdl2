@@ -81,8 +81,8 @@ class TestAttributeKey(Rdl2TestCase):
 
     def test_types(self):
         # Mirrors TestAttributeKey::testTypes.
-        # Omits: SceneObject*, SceneObjectIndexable, and Mat3 keys (see the TODO
-        # below). C++ rejects a TYPE_UNKNOWN attribute with TypeError; Python
+        # SceneObject*, SceneObjectIndexable, and Mat3 keys are in
+        # test_remaining_key_types. C++ rejects a TYPE_UNKNOWN attribute with TypeError; Python
         # cannot build one, so this uses an attribute of another type, which
         # raises RuntimeError.
         for name, key_class in KEY_CLASSES.items():
@@ -93,32 +93,29 @@ class TestAttributeKey(Rdl2TestCase):
                 with self.assertRaises(RuntimeError):
                     getattr(scene_rdl2, key_class)(self.scene_class.getAttribute(wrong_type))
 
-    # TODO: bind the remaining AttributeKey types (py_scene_rdl2_attribute.cc):
-    # TestAttributeKey::testTypes also covers SceneObject*, SceneObjectIndexable,
-    # Mat3f, Mat3d, Mat3fVector, and Mat3dVector, which have no Python class.
-    # def test_remaining_key_types(self):
-    #     # Mirrors TestAttributeKey::testTypes (the remainder).
-    #     key = scene_rdl2.AttributeKeySceneObject(self.scene_class.getAttribute("scene_object"))
-    #     self.assertTrue(key.isValid())
-    #     layer_class = self.context.getSceneClass("Layer")
-    #     key = scene_rdl2.AttributeKeySceneObjectIndexable(layer_class.getAttribute("geometries"))
-    #     self.assertTrue(key.isValid())
-    #     user_data_class = self.context.getSceneClass("UserData")
-    #     key = scene_rdl2.AttributeKeyMat3fVector(user_data_class.getAttribute("mat3f_values_0"))
-    #     self.assertTrue(key.isValid())
-    #     for name in ("AttributeKeyMat3f", "AttributeKeyMat3d", "AttributeKeyMat3dVector"):
-    #         self.assertTrue(hasattr(scene_rdl2, name), name)
+    def test_remaining_key_types(self):
+        # Mirrors TestAttributeKey::testTypes (the remainder).
+        key = scene_rdl2.AttributeKeySceneObject(self.scene_class.getAttribute("scene_object"))
+        self.assertTrue(key.isValid())
+        layer_class = self.context.getSceneClass("Layer")
+        key = scene_rdl2.AttributeKeySceneObjectIndexable(layer_class.getAttribute("geometries"))
+        self.assertTrue(key.isValid())
+        user_data_class = self.context.getSceneClass("UserData")
+        key = scene_rdl2.AttributeKeyMat3fVector(user_data_class.getAttribute("mat3f_values_0"))
+        self.assertTrue(key.isValid())
+        for name in ("AttributeKeyMat3f", "AttributeKeyMat3d", "AttributeKeyMat3dVector"):
+            self.assertTrue(hasattr(scene_rdl2, name), name)
+        with self.assertRaises(RuntimeError):
+            scene_rdl2.AttributeKeySceneObject(self.scene_class.getAttribute("scene_object_vector"))
 
     def test_is_valid(self):
         # Mirrors TestAttributeKey::testIsValid.
-        # Omits: an invalid key (see the TODO below).
         self.assertTrue(self.key("bool").isValid())
 
-    # TODO: bind the AttributeKey default constructor (py_scene_rdl2_attribute.cc):
-    # every key class requires an Attribute, so Python never sees an invalid key.
-    # def test_default_key_is_invalid(self):
-    #     # Mirrors TestAttributeKey::testIsValid (the remainder).
-    #     self.assertFalse(scene_rdl2.AttributeKeyBool().isValid())
+    def test_default_key_is_invalid(self):
+        # Mirrors TestAttributeKey::testIsValid (the remainder).
+        self.assertFalse(scene_rdl2.AttributeKeyBool().isValid())
+        self.assertFalse(scene_rdl2.AttributeKeySceneObject().isValid())
 
     def test_is_bindable(self):
         # Mirrors TestAttributeKey::testIsBindable.
