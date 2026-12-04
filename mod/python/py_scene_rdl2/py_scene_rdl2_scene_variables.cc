@@ -18,21 +18,20 @@ namespace py_scene_rdl2
     // rdl2::SceneVariables
     //------------------------------------
 
-    math::Vec2i
+    // The C++ getters return whether the value was set; Python returns None
+    // when it was not.
+    bp::object
     PySceneVariables_getDebugPixel(rdl2::SceneVariables& self)
     {
-        math::Vec2i res;
-        self.getDebugPixel(res);
-
-        return res;
+        math::Vec2i pixel;
+        return self.getDebugPixel(pixel) ? bp::object(pixel) : bp::object();
     }
 
-    math::HalfOpenViewport
+    bp::object
     PySceneVariables_getSubViewport(rdl2::SceneVariables& self)
     {
-        math::HalfOpenViewport vp;
-        self.getSubViewport(vp);
-        return vp;
+        math::HalfOpenViewport viewport;
+        return self.getSubViewport(viewport) ? bp::object(viewport) : bp::object();
     }
 
     void
@@ -132,19 +131,26 @@ namespace py_scene_rdl2
 
             .def("getDebugPixel",
                  &PySceneVariables_getDebugPixel,
-                 "Get the pixel to debug. The get call also returns whether or not the debug pixel was set "
-                 "(false by default). The debug pixel is expressed in rezed / frame-viewport coordinates "
-                 "(see getFrameViewport()). The debug pixel is initialized to an invalid value. If it has "
-                 "not been set to something else, the getter will return false. Therefore, the return boolean "
-                 "should be checked by the caller.")
+                 "Get the pixel to debug as a Vec2i, or None if no debug pixel is set. The debug pixel "
+                 "is expressed in rezed / region window coordinates.")
 
             .def("getSubViewport",
                  &PySceneVariables_getSubViewport,
-                 "Get sub-viewport. We don't render pixels outside of this viewport. Max x and y coordinates "
-                 "are inclusive, i.e. we render them. The sub-viewport is expressed in rezed / frame-viewport "
-                 "coordinates (see getFrameViewport()). The subviewport is initialized to an invalid value. If "
-                 "it has not been set to something else, the getter will return false. Therefore, the return "
-                 "boolean should be checked by the caller.")
+                 "Get the sub-viewport as a HalfOpenViewport, or None if none is set. We don't render "
+                 "pixels outside of this viewport. The sub-viewport is expressed in rezed / "
+                 "frame-viewport coordinates.")
+
+            .def("getRezedApertureWindow",
+                 &rdl2::SceneVariables::getRezedApertureWindow,
+                 "Get the aperture window, scaled by the resolution divisor, as a HalfOpenViewport.")
+
+            .def("getRezedRegionWindow",
+                 &rdl2::SceneVariables::getRezedRegionWindow,
+                 "Get the region window, scaled by the resolution divisor, as a HalfOpenViewport.")
+
+            .def("getRezedSubViewport",
+                 &rdl2::SceneVariables::getRezedSubViewport,
+                 "Get the sub-viewport, scaled by the resolution divisor, as a HalfOpenViewport.")
 
             .def("disableSubViewport", &rdl2::SceneVariables::disableSubViewport, "Disable sub-viewport.")
             ;

@@ -34,19 +34,46 @@ class TestSceneVariables(Rdl2TestCase):
         self.assertEqual(self.scene_vars.getNumMachines(), 1)
 
     def test_debug_pixel(self):
+        self.assertIsNone(self.scene_vars.getDebugPixel())
         self.scene_vars.set("debug_pixel", [10, 20])
         self.assertEqual(self.scene_vars.get("debug_pixel").toList(), [10, 20])
         self.assertEqual(self.scene_vars.getDebugPixel().toList(), [10, 20])
 
-    # TODO: fix SceneVariables.getDebugPixel and getSubViewport
-    # (py_scene_rdl2_scene_variables.cc): getDebugPixel drops the "is set" bool
-    # and returns an uninitialized Vec2i when unset; getSubViewport raises
-    # "No to_python (by-value) converter found for C++ type:
-    # scene_rdl2::math::HalfOpenViewport" and has the same unset problem.
-    # def test_sub_viewport(self):
-    #     self.scene_vars.set("sub_viewport", [0, 0, 9, 19])
-    #     viewport = self.scene_vars.getSubViewport()
-    #     self.assertIsNotNone(viewport)
+    def test_sub_viewport(self):
+        self.assertIsNone(self.scene_vars.getSubViewport())
+        self.scene_vars.set("sub_viewport", [0, 0, 9, 19])
+        viewport = self.scene_vars.getSubViewport()
+        self.assertIsInstance(viewport, scene_rdl2.HalfOpenViewport)
+        self.assertEqual((viewport.minX, viewport.minY, viewport.maxX, viewport.maxY),
+                         (0, 0, 9, 19))
+        self.scene_vars.disableSubViewport()
+        self.assertIsNone(self.scene_vars.getSubViewport())
+
+    def test_rezed_windows(self):
+        self.scene_vars.set("image_width", 640)
+        self.scene_vars.set("image_height", 480)
+        self.scene_vars.set("res", 2.0)
+        full = scene_rdl2.HalfOpenViewport(0, 0, 320, 240)
+        self.assertEqual(self.scene_vars.getRezedApertureWindow(), full)
+        self.assertEqual(self.scene_vars.getRezedRegionWindow(), full)
+        self.assertEqual(self.scene_vars.getRezedSubViewport(), full)
+        self.scene_vars.set("debug_pixel", [10, 20])
+        self.assertEqual(self.scene_vars.getRezedSubViewport(),
+                         scene_rdl2.HalfOpenViewport(10, 20, 11, 21))
+
+    def test_half_open_viewport(self):
+        viewport = scene_rdl2.HalfOpenViewport(scene_rdl2.Vec2i(4, 2), scene_rdl2.Vec2i(0, 0))
+        self.assertEqual((viewport.width(), viewport.height()), (4, 2))
+        self.assertTrue(viewport.contains(3, 1))
+        self.assertFalse(viewport.contains(4, 1))
+        self.assertEqual(viewport.min().toList(), [0, 0])
+        self.assertNotEqual(viewport, scene_rdl2.HalfOpenViewport(0, 0, 4, 3))
+
+    def test_viewport_from_vectors(self):
+        viewport = scene_rdl2.Viewport(scene_rdl2.Vec2i(0, 0), scene_rdl2.Vec2i(3, 1))
+        self.assertEqual((viewport.width(), viewport.height()), (4, 2))
+        self.assertTrue(viewport.contains(3, 1))
+        self.assertEqual(viewport, scene_rdl2.Viewport(0, 0, 3, 1))
 
     def test_camera(self):
         context = make_context(proxy_mode=True)
