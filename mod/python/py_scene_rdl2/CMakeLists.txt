@@ -33,6 +33,7 @@ target_sources(${component}
         py_scene_rdl2_geometry_set.cc
         py_scene_rdl2.h
         py_scene_rdl2_helpers.cc
+        py_scene_rdl2_joint.cc
         py_scene_rdl2_helpers.h
         py_scene_rdl2_layer.cc
         py_scene_rdl2_light.cc

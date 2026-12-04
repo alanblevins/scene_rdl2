@@ -34,6 +34,7 @@ BOOST_PYTHON_MODULE(__scene_rdl2__)
     registerSceneVariablesPyBinding();
 
     registerNodePyBinding();
+    registerJointPyBinding();
 
     registerLayerPyBinding();
 

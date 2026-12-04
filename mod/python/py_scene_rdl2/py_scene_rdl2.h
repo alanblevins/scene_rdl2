@@ -72,6 +72,7 @@ namespace py_scene_rdl2
     void registerSceneVariablesPyBinding();
 
     void registerNodePyBinding();
+    void registerJointPyBinding();
 
     void registerLayerPyBinding();
 
