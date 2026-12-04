@@ -81,6 +81,7 @@ namespace py_scene_rdl2
 
     void registerGeometryBasePyBinding();
     void registerGeometrySetPyBinding();
+    void registerShadowReceiverSetPyBinding();
 
     void registerLightPyBinding();
     void registerLightSetPyBinding();

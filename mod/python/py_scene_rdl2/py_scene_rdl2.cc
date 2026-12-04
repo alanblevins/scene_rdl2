@@ -43,6 +43,7 @@ BOOST_PYTHON_MODULE(__scene_rdl2__)
 
     registerGeometryBasePyBinding();
     registerGeometrySetPyBinding();
+    registerShadowReceiverSetPyBinding();
 
     registerLightPyBinding();
     registerLightSetPyBinding();

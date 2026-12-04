@@ -27,6 +27,7 @@
 #include <scene_rdl2/scene/rdl2/RenderOutput.h>
 #include <scene_rdl2/scene/rdl2/RootShader.h>
 #include <scene_rdl2/scene/rdl2/Shader.h>
+#include <scene_rdl2/scene/rdl2/ShadowReceiverSet.h>
 #include <scene_rdl2/scene/rdl2/ShadowSet.h>
 #include <scene_rdl2/scene/rdl2/TraceSet.h>
 #include <scene_rdl2/scene/rdl2/UserData.h>
@@ -81,6 +82,12 @@ namespace py_scene_rdl2
     PySceneObject_toShadowSet(rdl2::SceneObject& self)
     {
         return self.isA<rdl2::ShadowSet>() ? static_cast<rdl2::ShadowSet*>(&self) : nullptr;
+    }
+
+    rdl2::ShadowReceiverSet*
+    PySceneObject_toShadowReceiverSet(rdl2::SceneObject& self)
+    {
+        return self.isA<rdl2::ShadowReceiverSet>() ? static_cast<rdl2::ShadowReceiverSet*>(&self) : nullptr;
     }
 
     rdl2::Map*
@@ -548,6 +555,13 @@ namespace py_scene_rdl2
                  bp::return_internal_reference<>(),
                  "Downcast SceneObject to scene_rdl2.ShadowSet, only if this object is of type "
                  "scene_rdl2.SceneObjectInterface.SHADOWSET (33554432). A ShadowSet is a LightSet.")
+
+            .def("toShadowReceiverSet",
+                 &PySceneObject_toShadowReceiverSet,
+                 bp::return_internal_reference<>(),
+                 "Downcast SceneObject to scene_rdl2.ShadowReceiverSet, only if this object is of type "
+                 "scene_rdl2.SceneObjectInterface.SHADOWRECEIVERSET (268435456). A ShadowReceiverSet "
+                 "is a GeometrySet.")
 
             .def("toMap",
                  &PySceneObject_toMap,

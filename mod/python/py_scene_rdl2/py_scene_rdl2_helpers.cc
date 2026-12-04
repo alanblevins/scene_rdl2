@@ -87,6 +87,9 @@ getSceneObjectTypeName(scene_rdl2::rdl2::SceneObject* sceneObject)
     }
     else if (sceneObject->isA<scene_rdl2::rdl2::GeometrySet>()) {
         oss << " | GEOMETRYSET";
+        if (sceneObject->isA<scene_rdl2::rdl2::ShadowReceiverSet>()) {
+            oss << " | SHADOWRECEIVERSET";
+        }
     }
     else if (sceneObject->isA<scene_rdl2::rdl2::Layer>()) {
         oss << " | LAYER";

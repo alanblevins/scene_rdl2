@@ -229,5 +229,36 @@ class TestShadowSet(Rdl2TestCase):
         with self.assertRaises(IndexError):
             layer.lookupShadowSet(-1)
 
+
+class TestShadowReceiverSet(Rdl2TestCase):
+
+    def test_shadow_receiver_set(self):
+        context = make_context()
+        receivers = context.createSceneObject(
+            "ShadowReceiverSet", "/seq/shot/receivers").toShadowReceiverSet()
+        self.assertEqual(receivers.getTypeName(),
+                         "GENERIC (SceneObject) | GEOMETRYSET | SHADOWRECEIVERSET")
+        self.assertIsNotNone(receivers.toGeometrySet())
+        self.assertFalse(receivers.get("complement"))
+        teapot = context.createSceneObject("FakeTeapot", "/seq/shot/teapot").toGeometry()
+        receivers.beginUpdate()
+        receivers.add(teapot)
+        receivers.endUpdate()
+        self.assertTrue(receivers.contains(teapot))
+
+        material = context.createSceneObject("FakeMaterial", "/seq/shot/material").toMaterial()
+        lights = context.createSceneObject("LightSet", "/seq/shot/lights").toLightSet()
+        layer = context.createSceneObject("Layer", "/seq/shot/layer").toLayer()
+        layer.beginUpdate()
+        with_receivers = layer.assign(teapot, "lid", material, lights,
+                                      shadowReceiverSet=receivers)
+        without = layer.assign(teapot, "body", material, lights)
+        layer.endUpdate()
+        self.assertEqual(layer.lookupShadowReceiverSet(with_receivers).getName(),
+                         "/seq/shot/receivers")
+        self.assertIsNone(layer.lookupShadowReceiverSet(without))
+        with self.assertRaises(IndexError):
+            layer.lookupShadowReceiverSet(2)
+
 if __name__ == "__main__":
     unittest.main()

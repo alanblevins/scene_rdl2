@@ -53,6 +53,7 @@ target_sources(${component}
         py_scene_rdl2_scene_context.cc
         py_scene_rdl2_scene_object.cc
         py_scene_rdl2_scene_variables.cc
+        py_scene_rdl2_shadow_receiver_set.cc
         py_scene_rdl2_shadow_set.cc
         py_scene_rdl2_trace_set.cc
         py_scene_rdl2_types.cc

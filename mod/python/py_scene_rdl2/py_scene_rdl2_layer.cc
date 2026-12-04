@@ -11,6 +11,7 @@
 #include <scene_rdl2/scene/rdl2/LightFilterSet.h>
 #include <scene_rdl2/scene/rdl2/LightSet.h>
 #include <scene_rdl2/scene/rdl2/Material.h>
+#include <scene_rdl2/scene/rdl2/ShadowReceiverSet.h>
 #include <scene_rdl2/scene/rdl2/ShadowSet.h>
 #include <scene_rdl2/scene/rdl2/TraceSet.h>
 #include <scene_rdl2/scene/rdl2/VolumeShader.h>
@@ -57,7 +58,8 @@ namespace py_scene_rdl2
                    rdl2::Displacement* displacement,
                    rdl2::VolumeShader* volumeShader,
                    rdl2::LightFilterSet* lightFilterSet,
-                   rdl2::ShadowSet* shadowSet)
+                   rdl2::ShadowSet* shadowSet,
+                   rdl2::ShadowReceiverSet* shadowReceiverSet)
     {
         rdl2::LayerAssignment layerAssignment;
         layerAssignment.mMaterial = material;
@@ -66,6 +68,7 @@ namespace py_scene_rdl2
         layerAssignment.mVolumeShader = volumeShader;
         layerAssignment.mLightFilterSet = lightFilterSet;
         layerAssignment.mShadowSet = shadowSet;
+        layerAssignment.mShadowReceiverSet = shadowReceiverSet;
         return self.assign(&geometry, partName, layerAssignment);
     }
 
@@ -122,6 +125,13 @@ namespace py_scene_rdl2
     {
         PyLayer_checkAssignmentId(self, assignmentId);
         return PyLayer_toPy(self.lookupShadowSet(assignmentId));
+    }
+
+    bp::object
+    PyLayer_lookupShadowReceiverSet(const rdl2::Layer& self, int32_t assignmentId)
+    {
+        PyLayer_checkAssignmentId(self, assignmentId);
+        return PyLayer_toPy(self.lookupShadowReceiverSet(assignmentId));
     }
 
     bp::object
@@ -247,9 +257,10 @@ namespace py_scene_rdl2
                  &PyLayer_assign,
                  ( bp::arg("geometry"), bp::arg("partName"), bp::arg("material"), bp::arg("lightSet"),
                    bp::arg("displacement") = bp::object(), bp::arg("volumeShader") = bp::object(),
-                   bp::arg("lightFilterSet") = bp::object(), bp::arg("shadowSet") = bp::object() ),
+                   bp::arg("lightFilterSet") = bp::object(), bp::arg("shadowSet") = bp::object(),
+                   bp::arg("shadowReceiverSet") = bp::object() ),
                  "Makes a new assignment in the layer, or reassigns the Material, LightSet, Displacement, "
-                 "VolumeShader, LightFilterSet and ShadowSet of a previous one; the Geometry and part name form the key. Any of the "
+                 "VolumeShader, LightFilterSet, ShadowSet and ShadowReceiverSet of a previous one; the Geometry and part name form the key. Any of the "
                  "assigned objects may be None. Note that an assignment with a VolumeShader applies to the "
                  "whole geometry: its part name is dropped. Must be called between beginUpdate() and "
                  "endUpdate(). Returns the assignment ID, which can be used for fast lookups.")
@@ -296,6 +307,12 @@ namespace py_scene_rdl2
                  bp::arg("assignmentId"),
                  "Returns the ShadowSet of the given assignment ID, or None. Raises IndexError if the "
                  "ID is out of range.")
+
+            .def("lookupShadowReceiverSet",
+                 &PyLayer_lookupShadowReceiverSet,
+                 bp::arg("assignmentId"),
+                 "Returns the ShadowReceiverSet of the given assignment ID, or None. Raises IndexError "
+                 "if the ID is out of range.")
 
             .def("lookupVolumeShader",
                  &PyLayer_lookupVolumeShader,
