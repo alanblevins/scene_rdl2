@@ -23,7 +23,7 @@ namespace py_scene_rdl2
                 conversions::PyContainerToStdDeque<rdl2::Bool>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setBoolData(key, boolVect);
         }
     }
@@ -35,7 +35,7 @@ namespace py_scene_rdl2
                 conversions::PyPrimitiveContainerToStdVector<rdl2::Int>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setIntData(key, stdVect);
         }
     }
@@ -47,7 +47,7 @@ namespace py_scene_rdl2
                 conversions::PyPrimitiveContainerToStdVector<rdl2::Float>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setFloatData(key, stdVect);
         }
     }
@@ -59,7 +59,7 @@ namespace py_scene_rdl2
                 conversions::PyPrimitiveContainerToStdVector<rdl2::String>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setStringData(key, stdVect);
         }
     }
@@ -71,7 +71,7 @@ namespace py_scene_rdl2
                 conversions::PyVecContainerToStdVector<rdl2::Rgb>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setColorData(key, stdVect);
         }
     }
@@ -83,7 +83,7 @@ namespace py_scene_rdl2
                 conversions::PyVecContainerToStdVector<rdl2::Vec2f>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setVec2fData(key, stdVect);
         }
     }
@@ -95,7 +95,7 @@ namespace py_scene_rdl2
                 conversions::PyVecContainerToStdVector<rdl2::Vec3f>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setVec3fData(key, stdVect);
         }
     }
@@ -107,7 +107,7 @@ namespace py_scene_rdl2
                 conversions::PyMatrixContainerToStdVector<rdl2::Mat4f>(values);
 
         {
-            rdl2::SceneObject::UpdateGuard guard(&self);
+            ImplicitUpdateGuard guard(self);
             self.setMat4fData(key, stdVect);
         }
     }

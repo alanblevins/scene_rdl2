@@ -422,6 +422,15 @@ class TestSceneObject(Rdl2TestCase):
         with self.assertRaises(TypeError):
             self.obj.set("mat4f", scene_rdl2.Mat4f(RAMP4))
 
+    def test_set_matrix_vector_from_matrix_objects(self):
+        self.obj.set("mat4f_vector", [scene_rdl2.Mat4f(RAMP4), scene_rdl2.Mat4f(RAMP4)])
+        self.assertValuesAlmostEqual(self.obj.get("mat4f_vector"), [RAMP4, RAMP4])
+        self.obj.set("mat4d_vector", (scene_rdl2.Mat4d(RAMP4),))
+        self.assertValuesAlmostEqual(self.obj.get("mat4d_vector"), [RAMP4])
+        with self.assertRaises(TypeError):
+            self.obj.set("mat4d_vector", [scene_rdl2.Vec3f(1, 2, 3)])
+        self.assertValuesAlmostEqual(self.obj.get("mat4d_vector"), [RAMP4])
+
     def test_set_primitive_vector_rejects_container_objects(self):
         with self.assertRaises(RuntimeError):
             self.obj.set("int_vector", self.obj.get("int_vector"))
