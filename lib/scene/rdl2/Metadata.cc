@@ -56,14 +56,12 @@ Metadata::declare(SceneClass& sceneClass)
 void
 Metadata::setAttributes(StringVector &names, StringVector &types, StringVector &values)
 {
-    // Get mutable references to the attribute vectors.
-    auto& attrNames = getMutable(sNameKey);
-    auto& attrTypes = getMutable(sTypeKey);
-    auto& attrValues = getMutable(sValueKey);
-
-    attrNames = names;
-    attrTypes = types;
-    attrValues = values;
+    // Use set() rather than writing through getMutable(), so the changes are
+    // tracked like any other attribute change: delta-encoded and
+    // default-skipping writers would otherwise leave them out.
+    set(sNameKey, names);
+    set(sTypeKey, types);
+    set(sValueKey, values);
 }
 
 }
