@@ -188,6 +188,33 @@ namespace py_scene_rdl2
         return getAttributeNamesAndTypes(const_cast<rdl2::SceneClass&>(sc));
     }
 
+    // The state queries take an attribute name or an Attribute. An Attribute
+    // must belong to this object's SceneClass, since the queries index this
+    // object's per-attribute masks with it.
+    const rdl2::Attribute&
+    PySceneObject_resolveAttribute(const rdl2::SceneObject& self, const bp::object& attribute)
+    {
+        const rdl2::SceneClass& sc = self.getSceneClass();
+        bp::extract<std::string> name(attribute);
+        if (name.check()) {
+            return *sc.getAttribute(name());
+        }
+        bp::extract<const rdl2::Attribute&> attr(attribute);
+        if (!attr.check()) {
+            PyErr_SetString(PyExc_TypeError, "Expected an attribute name or an Attribute");
+            bp::throw_error_already_set();
+        }
+        const rdl2::Attribute& result = attr();
+        if (!const_cast<rdl2::SceneClass&>(sc).hasAttribute(result.getName()) ||
+            sc.getAttribute(result.getName()) != &result) {
+            const std::string message = "Attribute '" + result.getName() +
+                    "' does not belong to SceneClass '" + sc.getName() + "'";
+            PyErr_SetString(PyExc_ValueError, message.c_str());
+            bp::throw_error_already_set();
+        }
+        return result;
+    }
+
     void
     registerSceneObjectPyBinding()
     {
@@ -239,6 +266,64 @@ namespace py_scene_rdl2
             .def("markAttributeChanged",
                  &markAttributeChanged,
                  "mark the attribute as changed, and mark the object dirty")
+
+            //------------------------------------------------
+            // Query object and attribute state
+
+            .def("isA",
+                 +[](const rdl2::SceneObject& self, int interfaceType) {
+                     return (self.getType() & interfaceType) != 0;
+                 },
+                 bp::arg("interfaceType"),
+                 "True if this object implements the given SceneObjectInterface, e.g.\n"
+                 "obj.isA(SceneObjectInterface.GEOMETRY). The Python counterpart of the\n"
+                 "C++ isA<T>() template.")
+
+            .def("isAttributeSet",
+                 +[](const rdl2::SceneObject& self, const bp::object& attribute) {
+                     return self.isAttributeSet(&PySceneObject_resolveAttribute(self, attribute));
+                 },
+                 bp::arg("attribute"),
+                 "True if the attribute (a name or an Attribute) was set to a new value, or\n"
+                 "reset to its default, since the last commitChanges().")
+
+            .def("isDefault",
+                 +[](const rdl2::SceneObject& self, const bp::object& attribute) {
+                     return self.isDefault(PySceneObject_resolveAttribute(self, attribute));
+                 },
+                 bp::arg("attribute"),
+                 "True if the attribute's (a name or an Attribute) value equals its default\n"
+                 "at all timesteps.")
+
+            .def("isDefaultAndUnbound",
+                 +[](const rdl2::SceneObject& self, const bp::object& attribute) {
+                     return self.isDefaultAndUnbound(PySceneObject_resolveAttribute(self, attribute));
+                 },
+                 bp::arg("attribute"),
+                 "True if the attribute (a name or an Attribute) is unbound and its value\n"
+                 "equals its default at all timesteps.")
+
+            .def("hasChanged",
+                 +[](const rdl2::SceneObject& self, const bp::object& attribute) {
+                     return self.hasChanged(&PySceneObject_resolveAttribute(self, attribute));
+                 },
+                 bp::arg("attribute"),
+                 "True if the attribute's (a name or an Attribute) value changed since the\n"
+                 "renderer last processed updates. A new object reports every attribute\n"
+                 "as changed.")
+
+            .def("hasBindingChanged",
+                 +[](const rdl2::SceneObject& self, const bp::object& attribute) {
+                     return self.hasBindingChanged(&PySceneObject_resolveAttribute(self, attribute));
+                 },
+                 bp::arg("attribute"),
+                 "True if the attribute's (a name or an Attribute) binding changed since the\n"
+                 "renderer last processed updates.")
+
+            .def("isDirty",
+                 &rdl2::SceneObject::isDirty,
+                 "True if any attribute was set since the last commitChanges(). A new\n"
+                 "object is dirty.")
 
             //------------------------------------------------
             // Get information on class Attributes
