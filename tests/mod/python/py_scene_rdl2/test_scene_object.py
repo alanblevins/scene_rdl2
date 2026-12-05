@@ -562,9 +562,11 @@ class TestSceneObject(Rdl2TestCase):
                             ("mat4f", scene_rdl2.Vec3f(1, 2, 3))):
             with self.subTest(name):
                 before = self.obj.get(name).toList()
-                with self.assertRaises(TypeError):
+                # The message names the type of the rejected value.
+                message = "not " + type(value).__name__ + "$"
+                with self.assertRaisesRegex(TypeError, message):
                     self.obj.set(name, value)
-                with self.assertRaises(TypeError):
+                with self.assertRaisesRegex(TypeError, message):
                     self.obj.set(name, value, 1)
                 self.assertEqual(self.obj.get(name).toList(), before)
                 self.assertFalse(self.obj.isUpdateActive())

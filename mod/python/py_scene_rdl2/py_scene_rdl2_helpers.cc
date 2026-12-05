@@ -515,8 +515,9 @@ extractMathObject(const bp::object& pyValue, const std::string& attrName)
 {
     bp::extract<T> extracted(pyValue);
     if (!extracted.check()) {
-        const std::string typeName = bp::extract<std::string>(
-                pyValue.attr("__class__").attr("__name__"));
+        // Read the name from the type object: unlike looking up __class__,
+        // this can't raise and replace the TypeError below.
+        const char* typeName = Py_TYPE(pyValue.ptr())->tp_name;
         const std::string message = "Value for attribute '" + attrName +
                 "' must be a list, a tuple or a matching math object, not " + typeName;
         PyErr_SetString(PyExc_TypeError, message.c_str());
