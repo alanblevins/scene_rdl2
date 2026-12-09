@@ -38,7 +38,6 @@ class TestUserData(Rdl2TestCase):
                 values = [self.TYPES[kind](*v) for v in values]
             getattr(self.user_data, "set%sData" % kind)(key, values)
         self.assertFalse(self.user_data.hasMat4fData())
-        # setMat4fData takes flat lists; see the TODO below for Mat4f objects.
         self.user_data.setMat4fData("test_mat4f_var", self.MAT4F_VALUES)
 
     def check(self, context):
@@ -94,15 +93,17 @@ class TestUserData(Rdl2TestCase):
         self.user_data.setColorData("color", [[1, 0.5, 0]])
         self.assertValuesAlmostEqual(self.user_data.getColorValues(), [[1, 0.5, 0]])
 
-    # TODO: fix UserData.setMat4fData (py_scene_rdl2_userdata.cc): unlike the
-    # other set*Data methods it rejects a list of Mat4f objects ("list/tuple
-    # size is not divisible by T::N").
-    # def test_mat4f_data(self):
-    #     identity = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
-    #     self.user_data.setMat4fData("xform", [scene_rdl2.Mat4f(identity)])
-    #     self.assertTrue(self.user_data.hasMat4fData())
-    #     self.assertEqual(self.user_data.getMat4fKey(), "xform")
-    #     self.assertValuesAlmostEqual(self.user_data.getMat4fValues(), [identity])
+    def test_mat4f_data(self):
+        identity = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+        self.user_data.setMat4fData("xform", [scene_rdl2.Mat4f(identity)])
+        self.assertTrue(self.user_data.hasMat4fData())
+        self.assertEqual(self.user_data.getMat4fKey(), "xform")
+        self.assertValuesAlmostEqual(self.user_data.getMat4fValues(), [identity])
+
+    def test_mat4f_data_rejects_other_objects(self):
+        with self.assertRaises(TypeError):
+            self.user_data.setMat4fData("xform", [scene_rdl2.Vec3f(1, 2, 3)])
+        self.assertFalse(self.user_data.hasMat4fData())
 
 
 if __name__ == "__main__":
