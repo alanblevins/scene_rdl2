@@ -64,23 +64,20 @@ class TestUserData(Rdl2TestCase):
 
     def test_setup(self):
         # Mirrors TestUserData::testSetup.
-        # Omits: calling set*Data inside an update (see the TODO below).
         self.populate()
         self.check(self.context)
 
-    # TODO: fix the UserData set*Data bindings (py_scene_rdl2_userdata.cc):
-    # each opens its own UpdateGuard, so batching them between beginUpdate()
-    # and endUpdate() -- as TestUserData's setUp does -- aborts the
-    # interpreter. SceneObject.set() uses ImplicitUpdateGuard for this.
-    # def test_set_data_inside_explicit_update(self):
-    #     # Mirrors TestUserData::testSetup (the remainder).
-    #     user_data = self.context.createSceneObject("UserData", "/batched").toUserData()
-    #     user_data.beginUpdate()
-    #     user_data.setIntData("ints", [1, 2])
-    #     user_data.setFloatData("floats", [0.5])
-    #     user_data.endUpdate()
-    #     self.assertEqual(user_data.getIntValues().toList(), [1, 2])
-    #     self.assertEqual(user_data.getFloatValues().toList(), [0.5])
+    def test_set_data_inside_explicit_update(self):
+        # Mirrors TestUserData::testSetup (the remainder).
+        user_data = self.context.createSceneObject("UserData", "/batched").toUserData()
+        user_data.beginUpdate()
+        user_data.setIntData("ints", [1, 2])
+        user_data.setFloatData("floats", [0.5])
+        self.assertTrue(user_data.isUpdateActive())
+        user_data.endUpdate()
+        self.assertFalse(user_data.isUpdateActive())
+        self.assertEqual(user_data.getIntValues().toList(), [1, 2])
+        self.assertEqual(user_data.getFloatValues().toList(), [0.5])
 
     def test_ascii(self):
         # Mirrors TestUserData::testAscii.
