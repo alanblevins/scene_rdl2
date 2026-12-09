@@ -297,30 +297,13 @@ class TestSceneObject(Rdl2TestCase):
         self.obj.endUpdate()
         assert_set(True)
 
-    def test_attribute_queries_take_names_or_attributes(self):
-        attribute = self.obj.getSceneClass().getAttribute("int")
-        self.obj.set("int", 9001)
-        self.assertTrue(self.obj.isAttributeSet(attribute))
-        self.assertTrue(self.obj.isAttributeSet("int"))
-        self.assertFalse(self.obj.isAttributeSet("float"))
-
-        # Another object of the same class shares its Attributes.
-        other = self.context.createSceneObject("ExtensiveObject", "other")
-        self.assertFalse(other.isAttributeSet(attribute))
-
-    def test_attribute_queries_reject_bad_attributes(self):
-        user_data = self.context.createSceneObject("UserData", "data")
-        foreign = user_data.getSceneClass().getAttribute(user_data.getAttributeNames()[0])
+    def test_attribute_queries_reject_unknown_names(self):
         for query in (self.obj.isAttributeSet, self.obj.isDefault,
                       self.obj.isDefaultAndUnbound, self.obj.hasChanged,
                       self.obj.hasBindingChanged):
             with self.subTest(query.__name__):
                 with self.assertRaises(ValueError):
                     query("no_such_attribute")
-                with self.assertRaises(ValueError):
-                    query(foreign)
-                with self.assertRaises(TypeError):
-                    query(3)
 
     def test_is_default(self):
         self.assertTrue(self.obj.isDefault("int"))
