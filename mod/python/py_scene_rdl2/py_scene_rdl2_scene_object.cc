@@ -241,6 +241,62 @@ namespace py_scene_rdl2
                  "mark the attribute as changed, and mark the object dirty")
 
             //------------------------------------------------
+            // Query object and attribute state
+
+            .def("isA",
+                 +[](const rdl2::SceneObject& self, int interfaceType) {
+                     return (self.getType() & interfaceType) != 0;
+                 },
+                 bp::arg("interfaceType"),
+                 "True if this object implements the given SceneObjectInterface, e.g.\n"
+                 "obj.isA(SceneObjectInterface.GEOMETRY). The Python counterpart of the\n"
+                 "C++ isA<T>() template.")
+
+            .def("isAttributeSet",
+                 +[](const rdl2::SceneObject& self, const std::string& attrName) {
+                     return self.isAttributeSet(self.getSceneClass().getAttribute(attrName));
+                 },
+                 bp::arg("attrName"),
+                 "True if the attribute was set to a new value, or reset to its default,\n"
+                 "since the last commitChanges().")
+
+            .def("isDefault",
+                 +[](const rdl2::SceneObject& self, const std::string& attrName) {
+                     return self.isDefault(*self.getSceneClass().getAttribute(attrName));
+                 },
+                 bp::arg("attrName"),
+                 "True if the attribute's value equals its default at all timesteps.")
+
+            .def("isDefaultAndUnbound",
+                 +[](const rdl2::SceneObject& self, const std::string& attrName) {
+                     return self.isDefaultAndUnbound(*self.getSceneClass().getAttribute(attrName));
+                 },
+                 bp::arg("attrName"),
+                 "True if the attribute is unbound and its value equals its default at\n"
+                 "all timesteps.")
+
+            .def("hasChanged",
+                 +[](const rdl2::SceneObject& self, const std::string& attrName) {
+                     return self.hasChanged(self.getSceneClass().getAttribute(attrName));
+                 },
+                 bp::arg("attrName"),
+                 "True if the attribute's value changed since the renderer last processed\n"
+                 "updates. A new object reports every attribute as changed.")
+
+            .def("hasBindingChanged",
+                 +[](const rdl2::SceneObject& self, const std::string& attrName) {
+                     return self.hasBindingChanged(self.getSceneClass().getAttribute(attrName));
+                 },
+                 bp::arg("attrName"),
+                 "True if the attribute's binding changed since the renderer last\n"
+                 "processed updates.")
+
+            .def("isDirty",
+                 &rdl2::SceneObject::isDirty,
+                 "True if any attribute was set since the last commitChanges(). A new\n"
+                 "object is dirty.")
+
+            //------------------------------------------------
             // Get information on class Attributes
 
             .def("getAttributeGroupNames",
